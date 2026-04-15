@@ -6,15 +6,17 @@ import { Camera } from "lucide-react";
 import Link from "next/link";
 
 export default function RegisterPage() {
-  const { login } = useAuth();
+  const { register } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Simulate register & redirect
-    login();
+    const success = register(name, email, password);
+    if (!success) {
+      alert("Bu e-posta adresi zaten kullanılıyor. Lütfen Sign In sayfasından giriş yapmayı deneyin.");
+    }
   };
 
   return (

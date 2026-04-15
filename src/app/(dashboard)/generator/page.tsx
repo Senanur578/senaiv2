@@ -2,10 +2,13 @@
 
 import React, { useState } from "react";
 import { Upload, Sparkles, SlidersHorizontal, Image as ImageIcon } from "lucide-react";
+import Image from "next/image";
 
 export default function GeneratorPage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [prompt, setPrompt] = useState("");
+  const [results, setResults] = useState<string[]>([]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -13,11 +16,38 @@ export default function GeneratorPage() {
     }
   };
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
+    if (!selectedFile) {
+      alert("Lütfen önce bir ürün görseli yükleyin.");
+      return;
+    }
+    
     setIsGenerating(true);
-    setTimeout(() => {
+    setResults([]); // Önceki sonuçları temizle
+
+    try {
+      const formData = new FormData();
+      formData.append("image", selectedFile);
+      formData.append("prompt", prompt);
+
+      // Nano Banana API Simülasyon proxy'sine istek
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        body: formData,
+      });
+
+      const resData = await response.json();
+      if (response.ok && resData.success) {
+        setResults(resData.data.results);
+      } else {
+        alert(resData.error || "Görseller üretilirken hata oluştu.");
+      }
+    } catch (error) {
+      console.error(error);
+      alert("Sunucuya bağlanılamadı.");
+    } finally {
       setIsGenerating(false);
-    }, 2000);
+    }
   };
 
   return (
@@ -79,6 +109,8 @@ export default function GeneratorPage() {
           <div className="space-y-3">
             <label className="text-sm font-medium">İsteğe Bağlı Prompt</label>
             <textarea
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
               placeholder="Örn: Gün batımında sahil kenarında ahşap bir bank üzerinde..."
               className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none placeholder:text-muted-foreground/60"
             />
@@ -116,21 +148,38 @@ export default function GeneratorPage() {
 
           {/* 2x3 Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="aspect-[3/4] bg-card border border-border rounded-xl overflow-hidden relative group">
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground bg-secondary/10">
-                  {isGenerating ? (
-                    <div className="animate-pulse w-8 h-8 rounded-full bg-primary/20" />
-                  ) : (
-                    <>
-                      <ImageIcon className="w-8 h-8 opacity-20" />
-                      <span className="text-xs font-medium opacity-50">Poz {i}</span>
-                    </>
-                  )}
-                </div>
+            {(results.length > 0 ? results : [null, null, null, null, null, null]).map((resultUrl, index) => (
+              <div key={index} className="aspect-[3/4] bg-card border border-border rounded-xl overflow-hidden relative group">
                 
-                {/* Hover overlay (mock functionality) */}
-                {!isGenerating && (
+                {/* Sonuç varsa resmi göster */}
+                {resultUrl && !isGenerating ? (
+                  <Image 
+                    src={resultUrl} 
+                    alt={`Üretilen Poz ${index + 1}`} 
+                    fill 
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground bg-secondary/10">
+                    {isGenerating ? (
+                      <div className="flex flex-col items-center gap-4">
+                        <div className="relative w-12 h-12">
+                          <div className="absolute inset-0 border-4 border-foreground/20 rounded-full"></div>
+                          <div className="absolute inset-0 border-4 border-foreground rounded-full border-t-transparent animate-spin"></div>
+                        </div>
+                        <span className="text-sm font-medium animate-pulse text-foreground">Ağ örülüyor...</span>
+                      </div>
+                    ) : (
+                      <>
+                        <ImageIcon className="w-8 h-8 opacity-20" />
+                        <span className="text-xs font-medium opacity-50">Poz {index + 1}</span>
+                      </>
+                    )}
+                  </div>
+                )}
+                
+                {/* Hover overlay */}
+                {resultUrl && !isGenerating && (
                   <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
                     <button className="bg-white text-black px-4 py-2 rounded-md text-sm font-medium hover:bg-neutral-200 transition-colors">
                       İndir

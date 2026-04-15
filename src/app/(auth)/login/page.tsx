@@ -12,7 +12,10 @@ export default function LoginPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    login();
+    const success = login(email, password);
+    if (!success) {
+      alert("Hatalı e-posta veya şifre girdiniz.\n\nEğer hesabınız yoksa önce 'Kayıt Ol' (Sign up) ekranından bir hesap oluşturunuz.");
+    }
   };
 
   return (
