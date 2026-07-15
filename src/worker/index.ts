@@ -153,6 +153,15 @@ process.on('SIGINT', async () => {
 
 try {
   currentWorker = startWorker()
+  // Health check server for Cloud Run Service
+  const http = require('http')
+  const port = process.env.PORT || 8080
+  http.createServer((req: any, res: any) => {
+    res.writeHead(200, { 'Content-Type': 'text/plain' })
+    res.end('Worker is running\n')
+  }).listen(port, () => {
+    log(`Health check server listening on port ${port}`)
+  })
 } catch (e) {
   log(`Initial worker start failed: ${(e as Error)?.message ?? e}`)
   scheduleRestart(null, 'initial-start-failure')

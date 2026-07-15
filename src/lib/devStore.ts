@@ -98,7 +98,10 @@ export async function createDevUser(data: {
   credits?: number
 }): Promise<User> {
   const store = await readStore()
-  const user: User = {
+  // role and isActive are added by migration 20250423_production_ready.
+  // Cast to `any` so this file compiles before `prisma generate` runs with the updated schema.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const user: any = {
     id: data.id ?? crypto.randomUUID(),
     email: data.email,
     name: data.name,
@@ -106,6 +109,8 @@ export async function createDevUser(data: {
     credits: data.credits ?? 3,
     pendingCredits: 0,
     plan: 'free',
+    role: 'USER',
+    isActive: true,
     createdAt: now(),
   }
 

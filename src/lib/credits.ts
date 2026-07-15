@@ -2,6 +2,18 @@ import { prisma } from './prisma'
 import { isDatabaseUnavailable } from './database'
 import { ensureDevUser, updateDevUser } from './devStore'
 
+// Re-export so callers can import from here
+export class InsufficientCreditsError extends Error {
+  statusCode: number
+  code: string
+  constructor(message = 'Yetersiz kredi') {
+    super(message)
+    this.statusCode = 402
+    this.code = 'INSUFFICIENT_CREDITS'
+    this.name = 'InsufficientCreditsError'
+  }
+}
+
 export const CREDIT_COSTS: Record<string, number> = {
   quick_set: 0.1,
   quick_set_2k: 0.3,
@@ -16,12 +28,47 @@ export const CREDIT_COSTS: Record<string, number> = {
   quality_4k: 0.7,
 }
 
+export async function getBalance(userId: string): Promise<number> {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { credits: true } })
+    return user?.credits ?? 0
+  } catch (error) {
+    if (isDatabaseUnavailable(error)) {
+      const devUser = await ensureDevUser(userId)
+      return devUser.credits
+    }
+    throw error
+  }
+}
+
+export async function getTransactionHistory(userId: string, page = 1, limit = 20) {
+  const skip = (page - 1) * limit
+  try {
+    const [transactions, total] = await prisma.$transaction([
+      prisma.creditTransaction.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+        select: { id: true, amount: true, type: true, reference: true, createdAt: true },
+      }),
+      prisma.creditTransaction.count({ where: { userId } }),
+    ])
+    return { transactions, total }
+  } catch (error) {
+    if (isDatabaseUnavailable(error)) {
+      return { transactions: [], total: 0 }
+    }
+    throw error
+  }
+}
+
 export async function reserveCredits(userId: string, amount: number): Promise<boolean> {
   try {
     await prisma.$transaction(async (tx) => {
       const user = await tx.user.findUnique({ where: { id: userId } })
       if (!user || user.credits < amount) {
-        throw new Error('Insufficient credits')
+        throw new InsufficientCreditsError()
       }
       await tx.user.update({
         where: { id: userId },
@@ -33,6 +80,7 @@ export async function reserveCredits(userId: string, amount: number): Promise<bo
     })
     return true
   } catch (error) {
+    if (error instanceof InsufficientCreditsError) return false
     if (isDatabaseUnavailable(error)) {
       const user = await ensureDevUser(userId)
       if (user.credits < amount) return false
@@ -104,4 +152,17 @@ export async function refundCredits(
     }
     throw error
   }
+}
+
+/** Add credits to a user (admin operation) */
+export async function addCredits(userId: string, amount: number, reason: string): Promise<void> {
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: userId },
+      data: { credits: { increment: amount } },
+    }),
+    prisma.creditTransaction.create({
+      data: { userId, amount, type: 'admin_adjustment', reference: reason },
+    }),
+  ])
 }
