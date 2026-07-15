@@ -11,7 +11,11 @@ import { updateDevGeneration } from '@/lib/devStore'
 import fs from 'fs'
 
 const LOG_FILE = '/tmp/worker.log'
-const RESTART_DELAY_MS = 3000
+const RESTART_BASE_MS = 3000
+const RESTART_MAX_MS = 60000
+let restartAttempts = 0
+let lastErrorLogAt = 0
+let healthyTimer: any = null
 
 function log(msg: string) {
   const line = `[${new Date().toISOString()}] ${msg}\n`
@@ -79,6 +83,7 @@ function startWorker() {
   )
 
   worker.on('completed', (job) => {
+    restartAttempts = 0
     log(`Job ${job.id} (${job.name}) completed`)
   })
 
@@ -87,7 +92,11 @@ function startWorker() {
   })
 
   worker.on('error', (err) => {
-    log(`Worker error: ${err.message}`)
+    const now = Date.now()
+    if (now - lastErrorLogAt > 5000) {
+      lastErrorLogAt = now
+      log(`Worker error: ${err.message}`)
+    }
     scheduleRestart(worker, 'worker-error')
   })
 
@@ -96,6 +105,8 @@ function startWorker() {
     scheduleRestart(worker, 'worker-closed')
   })
 
+  if (healthyTimer) clearTimeout(healthyTimer)
+  healthyTimer = setTimeout(() => { restartAttempts = 0 }, 60000)
   log('Worker started, listening for jobs...')
   return worker
 }
@@ -106,7 +117,10 @@ let restartScheduled = false
 function scheduleRestart(oldWorker: Worker | null, reason: string) {
   if (restartScheduled) return
   restartScheduled = true
-  log(`Scheduling worker restart in ${RESTART_DELAY_MS}ms (reason: ${reason})`)
+  const delay = Math.min(RESTART_BASE_MS * Math.pow(2, restartAttempts), RESTART_MAX_MS)
+    + Math.floor(Math.random() * 1000)
+  restartAttempts += 1
+  log(`Scheduling worker restart in ${delay}ms (reason: ${reason}, attempt ${restartAttempts})`)
 
   setTimeout(async () => {
     try {
@@ -125,7 +139,7 @@ function scheduleRestart(oldWorker: Worker | null, reason: string) {
       return
     }
     restartScheduled = false
-  }, RESTART_DELAY_MS)
+  }, delay)
 }
 
 process.on('uncaughtException', (err) => {

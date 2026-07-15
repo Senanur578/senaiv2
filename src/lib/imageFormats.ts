@@ -15,6 +15,8 @@ export const IMAGE_FORMATS: ImageFormat[] = [
   { id: 'facebook', name: 'Facebook', nameEn: 'Facebook', width: 1200, height: 630, aspectRatio: '16:9', icon: '👥' },
   { id: 'linkedin', name: 'LinkedIn', nameEn: 'LinkedIn', width: 1200, height: 1200, aspectRatio: '1:1', icon: '💼' },
   { id: 'pinterest', name: 'Pinterest', nameEn: 'Pinterest', width: 1000, height: 1500, aspectRatio: '2:3', icon: '📌' },
+  { id: 'story', name: 'Story / Reels', nameEn: 'Story / Reels', width: 1080, height: 1920, aspectRatio: '9:16', icon: '📱' },
+  { id: 'web_banner', name: 'Web Banner', nameEn: 'Web Banner', width: 1920, height: 600, aspectRatio: '21:9', icon: '🖥️' },
   { id: 'custom', name: 'Özel Boyut', nameEn: 'Custom Size', width: 0, height: 0, aspectRatio: 'custom', icon: '⚙️' },
 ]
 

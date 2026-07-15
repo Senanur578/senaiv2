@@ -1,20 +1,19 @@
 import fs from 'fs'
 import { GoogleAuth } from 'google-auth-library'
-import { generateImages as imagenFallback } from './imagen'
-import type { GenerateParams } from './imagen'
 
 const PROJECT = process.env.GOOGLE_PROJECT_ID ?? 'pixmarj'
 const LOCATION = process.env.GOOGLE_LOCATION ?? 'us-central1'
 const LOG_FILE = '/tmp/worker.log'
 
 const MODELS = [
-  { name: 'Nano Banana Pro', id: 'gemini-3-pro-image-preview' },
-  { name: 'Nano Banana 2', id: 'gemini-3.1-flash-image-preview' },
-  { name: 'Nano Banana', id: 'gemini-2.5-flash-image' },
+  { name: 'Nano Banana Pro', id: 'gemini-3-pro-image', location: 'global' },
+  { name: 'Nano Banana', id: 'gemini-2.5-flash-image', location: LOCATION },
 ]
 
-function modelEndpoint(modelId: string): string {
-  return `https://${LOCATION}-aiplatform.googleapis.com/v1/projects/${PROJECT}/locations/${LOCATION}/publishers/google/models/${modelId}:generateContent`
+function modelEndpoint(modelId: string, location?: string): string {
+  const loc = location || LOCATION
+  const host = loc === 'global' ? 'aiplatform.googleapis.com' : `${loc}-aiplatform.googleapis.com`
+  return `https://${host}/v1/projects/${PROJECT}/locations/${loc}/publishers/google/models/${modelId}:generateContent`
 }
 
 export function wlog(msg: string) {
@@ -29,9 +28,10 @@ async function sleep(ms: number) {
 
 export interface NanoBananaParams {
   prompt: string
-  productImageBase64: string
+  productImageBase64?: string
   mannequinImageBase64?: string
-  aspectRatio?: '9:16' | '1:1' | '16:9' | '3:4' | '4:3'
+  aspectRatio?: string
+  imageSize?: string
 }
 
 export async function generateWithNanaBanana(
@@ -41,25 +41,39 @@ export async function generateWithNanaBanana(
   const token = await auth.getAccessToken()
   if (!token) throw new Error('Failed to obtain ADC access token')
 
-  const parts: unknown[] = [
-    { inlineData: { mimeType: 'image/jpeg', data: params.productImageBase64 } },
-  ]
+  const parts: unknown[] = []
+  if (params.productImageBase64) {
+    parts.push({ inlineData: { mimeType: 'image/jpeg', data: params.productImageBase64 } })
+  }
   if (params.mannequinImageBase64) {
     parts.push({ inlineData: { mimeType: 'image/jpeg', data: params.mannequinImageBase64 } })
   }
   parts.push({ text: params.prompt })
+
+  const ALLOWED_RATIOS = ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9']
+  const ALLOWED_SIZES = ['1K', '2K', '4K']
+  const imageConfig: { aspectRatio?: string; imageSize?: string } = {}
+  if (params.aspectRatio && ALLOWED_RATIOS.includes(params.aspectRatio)) {
+    imageConfig.aspectRatio = params.aspectRatio
+  }
+  if (params.imageSize && ALLOWED_SIZES.includes(params.imageSize)) {
+    imageConfig.imageSize = params.imageSize
+  }
 
   const body = {
     contents: [{ role: 'user', parts }],
     generationConfig: {
       responseModalities: ['IMAGE'],
       temperature: 0.4,
+      ...(Object.keys(imageConfig).length ? { imageConfig } : {}),
     },
   }
 
+  wlog(`imageConfig: ${JSON.stringify(imageConfig)}`)
+
   for (let modelIdx = 0; modelIdx < MODELS.length; modelIdx++) {
     const model = MODELS[modelIdx]!
-    const endpoint = modelEndpoint(model.id)
+    const endpoint = modelEndpoint(model.id, model.location)
     wlog(`Model: ${model.name} (${model.id})`)
 
     let lastError: Error | null = null
@@ -131,10 +145,11 @@ export async function generateMannequinPose(params: {
   productImageBase64: string
   mannequinImageBase64?: string
   poseDescription: string
-  productLabel: string
   mannequinPrompt: string
   backgroundClause: string
   realismSuffix?: string
+  aspectRatio?: string
+  imageSize?: string
 }): Promise<Buffer> {
   const { productImageBase64, mannequinImageBase64, poseDescription, mannequinPrompt, backgroundClause, realismSuffix } = params
 
@@ -152,42 +167,32 @@ export async function generateMannequinPose(params: {
       prompt,
       productImageBase64,
       mannequinImageBase64,
-      aspectRatio: '9:16',
+      aspectRatio: params.aspectRatio || '9:16',
+      imageSize: params.imageSize,
     })
     return buffer
   } catch (err) {
-    wlog(`generateMannequinPose failed, falling back to Imagen: ${(err as Error).message}`)
-    const imagenParams: GenerateParams = {
-      prompt,
-      count: 1,
-      aspectRatio: '9:16',
-      referenceImages: [productImageBase64],
-      personImages: mannequinImageBase64 ? [mannequinImageBase64] : undefined,
-    }
-    const buffers = await imagenFallback(imagenParams)
-    return buffers[0]
+    wlog(`generateMannequinPose failed: ${(err as Error).message}`)
+    throw err
   }
 }
 
 export async function generateProductPose(params: {
   productImageBase64: string
   posePrompt: string
+  aspectRatio?: string
+  imageSize?: string
 }): Promise<Buffer> {
   try {
     const { buffer } = await generateWithNanaBanana({
       prompt: params.posePrompt,
       productImageBase64: params.productImageBase64,
-      aspectRatio: '9:16',
+      aspectRatio: params.aspectRatio || '9:16',
+      imageSize: params.imageSize,
     })
     return buffer
   } catch (err) {
-    wlog(`generateProductPose failed, falling back to Imagen: ${(err as Error).message}`)
-    const buffers = await imagenFallback({
-      prompt: params.posePrompt,
-      count: 1,
-      aspectRatio: '9:16',
-      referenceImages: [params.productImageBase64],
-    })
-    return buffers[0]
+    wlog(`generateProductPose failed: ${(err as Error).message}`)
+    throw err
   }
 }

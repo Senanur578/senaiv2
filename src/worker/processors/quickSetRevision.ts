@@ -1,7 +1,6 @@
 import fs from 'fs'
 import { prisma } from '@/lib/prisma'
 import { generateProductPose } from '@/lib/nanoBanana'
-import { generateImages } from '@/lib/imagen'
 import { getStorage } from '@/lib/storage'
 import { refundCredits, confirmUsage } from '@/lib/credits'
 import {
@@ -72,6 +71,21 @@ export async function processQuickSetRevision(job: any) {
     return
   }
   const realismSuffix = language === 'tr' ? HUMAN_REALISM_SUFFIX_TR : HUMAN_REALISM_SUFFIX_EN
+  const RATIOS: [string, number][] = [['1:1', 1], ['2:3', 2 / 3], ['3:2', 3 / 2], ['3:4', 3 / 4], ['4:3', 4 / 3], ['4:5', 4 / 5], ['5:4', 5 / 4], ['9:16', 9 / 16], ['16:9', 16 / 9], ['21:9', 21 / 9]]
+  const wantedRatio = targetWidth / targetHeight
+  const geminiAspect = RATIOS.reduce((best, cur) => Math.abs(cur[1] - wantedRatio) < Math.abs(best[1] - wantedRatio) ? cur : best)[0]
+  const quality = job.data.quality ?? '1k'
+  const geminiImageSize = quality === '4k' ? '4K' : quality === '2k' ? '2K' : '1K'
+  const PRODUCT_LOCK = 'PRODUCT INTEGRITY — MANDATORY, OVERRIDES ANY CONFLICTING INSTRUCTION: '
+    + 'Reproduce the product from the reference image exactly. Its colour, logo, brand marks, '
+    + 'printed or embroidered text, pattern, print placement, texture, material, stitching, hardware '
+    + 'and overall shape MUST NOT be altered. Do not add, remove, translate, redraw or restyle any '
+    + 'text or logo. Do not change proportions or invent details that are not in the reference.'
+  const GROUNDING = 'LIGHTING AND SHADOW: Light direction, colour temperature and intensity must match the scene. '
+    + 'Cast a soft, physically plausible contact shadow where the product meets the surface, plus subtle '
+    + 'ambient occlusion. Ground the product in the scene with correct perspective and, where the surface is '
+    + 'reflective, a faint reflection. The product must NOT look pasted, cut out, or floating.'
+  wlog(`Revision — aspect: ${geminiAspect} (target ${targetWidth}x${targetHeight}) | imageSize: ${geminiImageSize}`)
   const compositionRule = getCompositionRule(targetWidth, targetHeight)
   const finalPrompt = `Edit this reference image.\n` +
     `Apply the following revision: ${revisionPrompt}\n` +
@@ -89,30 +103,19 @@ export async function processQuickSetRevision(job: any) {
   try {
     outputBuf = await generateProductPose({
       productImageBase64: sourceBase64,
-      posePrompt: finalPrompt,
+      posePrompt: `${finalPrompt}\n${GROUNDING}\n${PRODUCT_LOCK}`,
+      aspectRatio: geminiAspect,
+      imageSize: geminiImageSize,
     })
   }
   catch (err) {
-    wlog(`nanoBanana failed, falling back to Imagen: ${(err as Error).message}`)
-    try {
-      const results = await generateImages({
-        prompt: finalPrompt,
-        negativePrompt: finalNegative,
-        count: 1,
-        aspectRatio: targetAspectRatio,
-        referenceImages: [sourceBase64],
-      })
-      outputBuf = results[0] ?? null
+    const msg = err instanceof Error ? err.message : String(err)
+    wlog(`Generation failed: ${msg}`)
+    await markGeneration(jobId, { status: 'failed', errorMsg: msg })
+    if (process.env.SKIP_CREDIT_CHECK !== 'true') {
+      await refundCredits(userId, creditCost, jobId)
     }
-    catch (err2) {
-      const msg = err2 instanceof Error ? err2.message : String(err2)
-      wlog(`Generation failed: ${msg}`)
-      await markGeneration(jobId, { status: 'failed', errorMsg: msg })
-      if (process.env.SKIP_CREDIT_CHECK !== 'true') {
-        await refundCredits(userId, creditCost, jobId)
-      }
-      return
-    }
+    return
   }
   if (!outputBuf) {
     await markGeneration(jobId, { status: 'failed', errorMsg: 'Görsel üretimi başarısız' })
@@ -124,7 +127,7 @@ export async function processQuickSetRevision(job: any) {
   }
   try {
     outputBuf = await sharp(outputBuf)
-      .resize(targetWidth, targetHeight, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 1 } })
+      .resize(targetWidth, targetHeight, { fit: 'cover', position: 'centre', withoutEnlargement: false })
       .jpeg({ quality: jpegQuality })
       .toBuffer()
   }

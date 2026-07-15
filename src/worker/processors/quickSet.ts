@@ -1,7 +1,6 @@
 import fs from 'fs'
 import { prisma } from '@/lib/prisma'
 import { generateProductPose } from '@/lib/nanoBanana'
-import { generateImages } from '@/lib/imagen'
 import { getStorage } from '@/lib/storage'
 import { refundCredits, confirmUsage } from '@/lib/credits'
 import {
@@ -50,8 +49,30 @@ export async function processQuickSet(job: any) {
   const targetHeight = job.data.height && job.data.height > 0 ? job.data.height : 1536
   const targetAspectRatio = job.data.aspectRatio ?? '9:16'
   const realismSuffix = language === 'tr' ? HUMAN_REALISM_SUFFIX_TR : HUMAN_REALISM_SUFFIX_EN
-  const finalNegative = `${GLOBAL_NEGATIVE_PROMPT}, ${NEGATIVE_REALISM}`
+  const finalNegative = `${GLOBAL_NEGATIVE_PROMPT}, ${NEGATIVE_REALISM}` + ', altered logo, distorted brand text, misspelled text, gibberish lettering, changed product colour,' + ' different pattern, warped product shape, product cut out and pasted, floating product, missing shadow'
   const jpegQuality = 90
+  const PRODUCT_LOCK = 'PRODUCT INTEGRITY — MANDATORY, OVERRIDES ANY CONFLICTING INSTRUCTION: '
+    + 'Reproduce the product from the reference image exactly. Its colour, logo, brand marks, '
+    + 'printed or embroidered text, pattern, print placement, texture, material, stitching, hardware '
+    + 'and overall shape MUST NOT be altered. Do not add, remove, translate, redraw or restyle any '
+    + 'text or logo. Do not change proportions or invent details that are not in the reference.'
+  const GROUNDING = 'LIGHTING AND SHADOW: Light direction, colour temperature and intensity must match the scene. '
+    + 'Cast a soft, physically plausible contact shadow where the product meets the surface, plus subtle '
+    + 'ambient occlusion. Ground the product in the scene with correct perspective and, where the surface is '
+    + 'reflective, a faint reflection. The product must NOT look pasted, cut out, or floating.'
+  const STYLE_PROMPTS = {
+    marketplace: 'Product photography for an e-commerce marketplace listing. Clean seamless background, professional studio lighting from the upper left, sharp focus on product details, natural fabric texture, photorealistic commercial quality.',
+    lifestyle: 'Lifestyle product photography. Natural setting with warm ambient light, realistic environment showing the product in use, editorial magazine quality, cinematic depth of field, photorealistic.',
+    hero: 'Hero shot for a premium campaign. Dramatic lighting with strong contrast, luxurious high-end fashion editorial style, cinematic composition, rich colour grading, magazine cover quality, ultra photorealistic.',
+    studio: 'Studio product photography. Neutral seamless backdrop, three-point lighting, sharp product focus, no distracting elements, catalog-ready, professional retouching quality, photorealistic materials and textures.',
+  }
+  const styleType = (job.data.styleType && STYLE_PROMPTS[job.data.styleType]) ? job.data.styleType : 'marketplace'
+  const stylePrompt = STYLE_PROMPTS[styleType]
+  const RATIOS = [['1:1', 1], ['2:3', 2 / 3], ['3:2', 3 / 2], ['3:4', 3 / 4], ['4:3', 4 / 3], ['4:5', 4 / 5], ['5:4', 5 / 4], ['9:16', 9 / 16], ['16:9', 16 / 9], ['21:9', 21 / 9]]
+  const wantedRatio = targetWidth / targetHeight
+  const geminiAspect = RATIOS.reduce((best, cur) => Math.abs(cur[1] - wantedRatio) < Math.abs(best[1] - wantedRatio) ? cur : best)[0]
+  const geminiImageSize = quality === '4k' ? '4K' : quality === '2k' ? '2K' : '1K'
+  wlog(`Style: ${styleType} | aspect: ${geminiAspect} (target ${targetWidth}x${targetHeight}) | imageSize: ${geminiImageSize}`)
   wlog(`Job ID: ${jobId}`)
   wlog(`Type: ${jobType}`)
   try {
@@ -93,12 +114,14 @@ export async function processQuickSet(job: any) {
       (hasRef ? `Keep this exact product identical: same color, pattern, fabric, design, details.\n` : '') +
       `Pure white studio background, soft lighting.`
   const finalPrompt = `${basePrompt}
+${stylePrompt}
+${GROUNDING}
 Composition: ${compositionRule}
-Output dimensions: ${targetWidth}x${targetHeight} pixels.
-Professional e-commerce photography, clean background, soft studio lighting.
 Ultra sharp, high quality, no noise, no blur, no distortion.
 Product must be fully visible with no cropping.
-${realismSuffix}`
+${realismSuffix}
+${hasRef ? PRODUCT_LOCK : ''}
+Avoid: ${finalNegative}`
   wlog(`Prompt: ${finalPrompt}`)
   let outputBuf: Buffer | null = null
   try {
@@ -106,16 +129,16 @@ ${realismSuffix}`
       outputBuf = await generateProductPose({
         productImageBase64: referenceImagesBase64[0],
         posePrompt: finalPrompt,
+        aspectRatio: geminiAspect,
+        imageSize: geminiImageSize,
       })
     }
     else {
-      const results = await generateImages({
-        prompt: finalPrompt,
-        negativePrompt: finalNegative,
-        count: 1,
-        aspectRatio: targetAspectRatio,
+      outputBuf = await generateProductPose({
+        posePrompt: finalPrompt,
+        aspectRatio: geminiAspect,
+        imageSize: geminiImageSize,
       })
-      outputBuf = results[0] ?? null
     }
   }
   catch (err) {
@@ -137,7 +160,7 @@ ${realismSuffix}`
   }
   try {
     outputBuf = await sharp(outputBuf)
-      .resize(targetWidth, targetHeight, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 1 } })
+      .resize(targetWidth, targetHeight, { fit: 'cover', position: 'centre', withoutEnlargement: false })
       .jpeg({ quality: jpegQuality })
       .toBuffer()
     wlog(`Resized to ${targetWidth}x${targetHeight} (jpeg quality: ${jpegQuality})`)
