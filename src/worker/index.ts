@@ -1,5 +1,5 @@
 import 'dotenv/config'
-import { Worker } from 'bullmq'
+import http from 'http'
 import { processQuickSet } from './processors/quickSet'
 import { processQuickSetRevision } from './processors/quickSetRevision'
 import { processMannequinSet } from './processors/mannequinSet'
@@ -10,12 +10,11 @@ import { isDatabaseUnavailable } from '@/lib/database'
 import { updateDevGeneration } from '@/lib/devStore'
 import fs from 'fs'
 
+// Cloud Tasks push consumer: Cloud Tasks bu servise `POST /tasks/process` ile
+// { name, data } gönderir; ilgili processor çalışır. BullMQ/Redis KULLANILMAZ.
 const LOG_FILE = '/tmp/worker.log'
-const RESTART_BASE_MS = 3000
-const RESTART_MAX_MS = 60000
-let restartAttempts = 0
-let lastErrorLogAt = 0
-let healthyTimer: any = null
+const PORT = Number(process.env.PORT) || 8080
+const MAX_BODY = 8 * 1024 * 1024 // 8 MB (referans görseller base64)
 
 function log(msg: string) {
   const line = `[${new Date().toISOString()}] ${msg}\n`
@@ -42,141 +41,90 @@ async function markFailed(jobId: string, errorMsg: string) {
   }
 }
 
-function startWorker() {
-  log('Worker starting...')
-
-  const worker = new Worker(
-    'image-generation',
-    async (job) => {
-      log(`Job ${job.id} (${job.name}) started — jobId: ${job.data?.jobId}`)
-      try {
-        if (job.name === 'quick_set') return await processQuickSet(job)
-        if (job.name === 'quick_set_revision') return await processQuickSetRevision(job)
-        if (job.name === 'mannequin_set') return await processMannequinSet(job)
-        if (job.name === 'mannequin') return await processMannequin(job)
-        if (job.name === 'ecommerce') return await processQuickSet(job)
-        if (job.name === 'remove_bg') return await processQuickSet(job)
-
-        log(`Unknown job type: ${job.name} — marking failed`)
-        if (job.data?.jobId) {
-          await markFailed(job.data.jobId, `Bilinmeyen iş tipi: ${job.name}`).catch(() => {})
-          if (job.data.userId && job.data.creditCost) {
-            await refundCredits(job.data.userId, job.data.creditCost, job.data.jobId).catch(() => {})
-          }
-        }
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
-        log(`Job ${job.id} (${job.name}) threw uncaught error: ${msg}`)
-        if (job.data?.jobId) {
-          await markFailed(job.data.jobId, msg).catch((e) => log(`markFailed error: ${e?.message ?? e}`))
-          if (job.data.userId && job.data.creditCost) {
-            await refundCredits(job.data.userId, job.data.creditCost, job.data.jobId).catch((e) => log(`refund error: ${e?.message ?? e}`))
-          }
-        }
-        throw err
-      }
-    },
-    {
-      connection: { url: process.env.REDIS_URL ?? 'redis://localhost:6379' },
-      concurrency: 3,
-    }
-  )
-
-  worker.on('completed', (job) => {
-    restartAttempts = 0
-    log(`Job ${job.id} (${job.name}) completed`)
-  })
-
-  worker.on('failed', (job, err) => {
-    log(`Job ${job?.id} (${job?.name}) failed: ${err.message}`)
-  })
-
-  worker.on('error', (err) => {
-    const now = Date.now()
-    if (now - lastErrorLogAt > 5000) {
-      lastErrorLogAt = now
-      log(`Worker error: ${err.message}`)
-    }
-    scheduleRestart(worker, 'worker-error')
-  })
-
-  worker.on('closed', () => {
-    log('Worker connection closed')
-    scheduleRestart(worker, 'worker-closed')
-  })
-
-  if (healthyTimer) clearTimeout(healthyTimer)
-  healthyTimer = setTimeout(() => { restartAttempts = 0 }, 60000)
-  log('Worker started, listening for jobs...')
-  return worker
+// İş adına göre ilgili processor'a yönlendir. Processor'lar bullmq Job benzeri
+// { name, data } bekliyor (job.data, job.name kullanıyorlar).
+async function processTask(name: string, data: any) {
+  const job = { name, data, id: data?.jobId }
+  if (name === 'quick_set') return processQuickSet(job)
+  if (name === 'quick_set_revision') return processQuickSetRevision(job)
+  if (name === 'mannequin_set') return processMannequinSet(job)
+  if (name === 'mannequin') return processMannequin(job)
+  if (name === 'ecommerce') return processQuickSet(job)
+  if (name === 'remove_bg') return processQuickSet(job)
+  throw new Error(`Bilinmeyen iş tipi: ${name}`)
 }
 
-let currentWorker: Worker | null = null
-let restartScheduled = false
+function readBody(req: any): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let body = ''
+    let size = 0
+    req.on('data', (chunk: any) => {
+      size += chunk.length
+      if (size > MAX_BODY) { reject(new Error('payload too large')); req.destroy() }
+      else body += chunk
+    })
+    req.on('end', () => resolve(body))
+    req.on('error', reject)
+  })
+}
 
-function scheduleRestart(oldWorker: Worker | null, reason: string) {
-  if (restartScheduled) return
-  restartScheduled = true
-  const delay = Math.min(RESTART_BASE_MS * Math.pow(2, restartAttempts), RESTART_MAX_MS)
-    + Math.floor(Math.random() * 1000)
-  restartAttempts += 1
-  log(`Scheduling worker restart in ${delay}ms (reason: ${reason}, attempt ${restartAttempts})`)
+const server = http.createServer(async (req: any, res: any) => {
+  // Sağlık kontrolü (Cloud Run startup probe + GET /)
+  if (req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'text/plain' })
+    res.end('Worker is running\n')
+    return
+  }
 
-  setTimeout(async () => {
+  if (req.method === 'POST' && (req.url === '/tasks/process' || req.url === '/')) {
+    let payload: any
     try {
-      if (oldWorker) {
-        await oldWorker.close().catch((e) => log(`Old worker close error: ${e?.message ?? e}`))
-      }
-    } catch (e) {
-      log(`Worker close error: ${(e as Error)?.message ?? e}`)
-    }
-    try {
-      currentWorker = startWorker()
-    } catch (e) {
-      log(`Worker restart failed: ${(e as Error)?.message ?? e}`)
-      restartScheduled = false
-      scheduleRestart(null, 'restart-failure')
+      payload = JSON.parse(await readBody(req))
+    } catch (e: any) {
+      log(`Bad task payload: ${e?.message ?? e}`)
+      res.writeHead(400, { 'Content-Type': 'text/plain' })
+      res.end('bad request')
       return
     }
-    restartScheduled = false
-  }, delay)
-}
 
-process.on('uncaughtException', (err) => {
-  log(`Uncaught exception: ${err.message}`)
-  scheduleRestart(currentWorker, 'uncaughtException')
+    const name: string = payload?.name
+    const data: any = payload?.data ?? {}
+    const jobId: string | undefined = data?.jobId
+    log(`Task received: ${name} — jobId: ${jobId}`)
+
+    try {
+      await processTask(name, data)
+      log(`Task ${jobId} (${name}) completed`)
+      res.writeHead(200, { 'Content-Type': 'text/plain' })
+      res.end('done')
+    } catch (err: any) {
+      const msg = err instanceof Error ? err.message : String(err)
+      log(`Task ${jobId} (${name}) failed: ${msg}`)
+      if (jobId) {
+        await markFailed(jobId, msg).catch((e: any) => log(`markFailed error: ${e?.message ?? e}`))
+        if (data?.userId && data?.creditCost) {
+          await refundCredits(data.userId, data.creditCost, jobId).catch((e: any) => log(`refund error: ${e?.message ?? e}`))
+        }
+      }
+      // 200: hata ele alındı (markFailed + refund yapıldı) — Cloud Tasks yeniden
+      // DENEMESİN; aksi halde çift iade + tekrar üretim olur. (İdempotent retry
+      // ileride eklenebilir; queue maxAttempts=1 ile başlıyoruz.)
+      res.writeHead(200, { 'Content-Type': 'text/plain' })
+      res.end('handled-failure')
+    }
+    return
+  }
+
+  res.writeHead(404, { 'Content-Type': 'text/plain' })
+  res.end('not found')
 })
 
+server.listen(PORT, () => log(`Worker HTTP server listening on port ${PORT} (Cloud Tasks push consumer)`))
+
+process.on('uncaughtException', (err) => log(`Uncaught exception: ${err.message}`))
 process.on('unhandledRejection', (reason) => {
   const msg = reason instanceof Error ? reason.message : String(reason)
   log(`Unhandled rejection: ${msg}`)
-  scheduleRestart(currentWorker, 'unhandledRejection')
 })
-
-process.on('SIGTERM', async () => {
-  log('SIGTERM received — shutting down')
-  if (currentWorker) await currentWorker.close().catch(() => {})
-  process.exit(0)
-})
-
-process.on('SIGINT', async () => {
-  log('SIGINT received — shutting down')
-  if (currentWorker) await currentWorker.close().catch(() => {})
-  process.exit(0)
-})
-
-try {
-  currentWorker = startWorker()
-  // Health check server for Cloud Run Service
-  const http = require('http')
-  const port = process.env.PORT || 8080
-  http.createServer((req: any, res: any) => {
-    res.writeHead(200, { 'Content-Type': 'text/plain' })
-    res.end('Worker is running\n')
-  }).listen(port, () => {
-    log(`Health check server listening on port ${port}`)
-  })
-} catch (e) {
-  log(`Initial worker start failed: ${(e as Error)?.message ?? e}`)
-  scheduleRestart(null, 'initial-start-failure')
-}
+process.on('SIGTERM', () => { log('SIGTERM received — shutting down'); server.close(() => process.exit(0)) })
+process.on('SIGINT', () => { log('SIGINT received — shutting down'); server.close(() => process.exit(0)) })
