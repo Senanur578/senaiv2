@@ -4,6 +4,7 @@ import { processQuickSet } from './processors/quickSet'
 import { processQuickSetRevision } from './processors/quickSetRevision'
 import { processMannequinSet } from './processors/mannequinSet'
 import { processMannequin } from './processors/mannequin'
+import { processTrendyolSet } from './processors/trendyolSet'
 import { prisma } from '@/lib/prisma'
 import { refundCredits } from '@/lib/credits'
 import { isDatabaseUnavailable } from '@/lib/database'
@@ -49,6 +50,7 @@ async function processTask(name: string, data: any) {
   if (name === 'quick_set_revision') return processQuickSetRevision(job)
   if (name === 'mannequin_set') return processMannequinSet(job)
   if (name === 'mannequin') return processMannequin(job)
+  if (name === 'trendyol_set') return processTrendyolSet(job)
   if (name === 'ecommerce') return processQuickSet(job)
   if (name === 'remove_bg') return processQuickSet(job)
   throw new Error(`Bilinmeyen iş tipi: ${name}`)

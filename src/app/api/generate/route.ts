@@ -42,6 +42,7 @@ export async function POST(request: NextRequest) {
       aspectRatio?: string
       language?: string
       styleType?: string
+      selectedFrames?: string[]
       sourceImageUrl?: string
       revisionPrompt?: string
       sourceGenerationId?: string
@@ -62,6 +63,7 @@ export async function POST(request: NextRequest) {
       aspectRatio,
       language = 'tr',
       styleType,
+      selectedFrames,
       sourceImageUrl,
       revisionPrompt,
       sourceGenerationId,
@@ -292,6 +294,7 @@ export async function POST(request: NextRequest) {
       aspectRatio: aspectRatio ?? null,
       language,
       styleType,
+      selectedFrames,
     })
 
     return Response.json({ jobId })
