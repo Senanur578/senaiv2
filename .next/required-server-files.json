@@ -313,7 +313,6 @@
       "@prisma/adapter-pg",
       "pg",
       "bcryptjs",
-      "ioredis",
       "jsonwebtoken"
     ],
     "turbopack": {

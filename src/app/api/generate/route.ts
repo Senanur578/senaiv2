@@ -6,6 +6,7 @@ import { generationQueue } from '@/lib/queue'
 import { isDatabaseUnavailable } from '@/lib/database'
 import { createDevGeneration, getDevMannequins } from '@/lib/devStore'
 import { getErrorStatus, getPublicErrorMessage } from '@/lib/serverError'
+import { generationLimiter } from '@/lib/rate-limit'
 
 // Referans görselleri artık DİSKE YAZILMIYOR. Cloud Tasks payload'una base64 olarak
 // gömülüyor (worker referenceImagesBase64 / productImageBase64 bekliyor). Serverless'te
@@ -21,6 +22,11 @@ export async function POST(request: NextRequest) {
   if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
 
   try {
+    const rl = await generationLimiter(user.id)
+    if (!rl.allowed) {
+      return Response.json({ error: 'Çok fazla üretim isteği. Lütfen biraz sonra tekrar deneyin.' }, { status: 429 })
+    }
+
     const body = await request.json() as {
       type: string
       productName: string

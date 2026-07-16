@@ -3,9 +3,15 @@ import { prisma } from '@/lib/prisma'
 import { verifyPassword, signToken } from '@/lib/auth'
 import { isDatabaseUnavailable } from '@/lib/database'
 import { getDevUserByEmail } from '@/lib/devStore'
+import { authLimiter, clientIp } from '@/lib/rate-limit'
 
 export async function POST(request: NextRequest) {
   try {
+    const rl = await authLimiter(clientIp(request))
+    if (!rl.allowed) {
+      return Response.json({ error: 'Çok fazla giriş denemesi. Lütfen biraz sonra tekrar deneyin.' }, { status: 429 })
+    }
+
     const { email, password } = await request.json() as {
       email: string
       password: string

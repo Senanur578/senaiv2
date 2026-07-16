@@ -13,7 +13,6 @@ const nextConfig: NextConfig = {
     "@prisma/adapter-pg",
     "pg",
     "bcryptjs",
-    "ioredis",
     "jsonwebtoken",
   ],
 };

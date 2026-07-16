@@ -7,7 +7,6 @@
 export interface Env {
   NODE_ENV: 'development' | 'staging' | 'production';
   DATABASE_URL: string;
-  REDIS_URL: string;
   JWT_SECRET: string;
   GOOGLE_PROJECT_ID: string;
   GOOGLE_LOCATION: string;
@@ -43,7 +42,6 @@ function validateEnv(): Env {
   }
   const NODE_ENV = nodeEnvRaw as Env['NODE_ENV'];
   const DATABASE_URL = required('DATABASE_URL');
-  const REDIS_URL = process.env.REDIS_URL || 'redis://localhost:6379';
   const JWT_SECRET_RAW = required('JWT_SECRET');
   if (JWT_SECRET_RAW && JWT_SECRET_RAW.length < 32) {
     invalid.push(`JWT_SECRET must be at least 32 characters (got ${JWT_SECRET_RAW.length})`);
@@ -71,7 +69,6 @@ function validateEnv(): Env {
   return {
     NODE_ENV,
     DATABASE_URL,
-    REDIS_URL,
     JWT_SECRET: JWT_SECRET_RAW,
     GOOGLE_PROJECT_ID: process.env.GOOGLE_PROJECT_ID ?? 'pixmarj',
     GOOGLE_LOCATION: process.env.GOOGLE_LOCATION ?? 'us-central1',

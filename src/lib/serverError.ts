@@ -14,8 +14,8 @@ export function getPublicErrorMessage(error: unknown, fallback = 'Sunucu hatası
     return 'Veritabani baglantisi kurulamadı. PostgreSQL servisini başlatıp tekrar deneyin.'
   }
 
-  if (message.includes('redis') || message.includes('bullmq')) {
-    return 'Kuyruk servisine baglanılamadı. Redis ayarlarını kontrol edip tekrar deneyin.'
+  if (message.includes('cloud tasks') || message.includes('cloudtasks')) {
+    return 'Kuyruk servisine baglanılamadı. Lütfen daha sonra tekrar deneyin.'
   }
 
   return fallback

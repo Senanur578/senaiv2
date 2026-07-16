@@ -313,7 +313,6 @@ self.__SERVER_FILES_MANIFEST={
       "@prisma/adapter-pg",
       "pg",
       "bcryptjs",
-      "ioredis",
       "jsonwebtoken"
     ],
     "turbopack": {
