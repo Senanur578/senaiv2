@@ -16,6 +16,7 @@
   "/api/auth/login/route": "app/api/auth/login/route.js",
   "/api/auth/register/route": "app/api/auth/register/route.js",
   "/api/credits/balance/route": "app/api/credits/balance/route.js",
+  "/api/export/route": "app/api/export/route.js",
   "/api/generate/route": "app/api/generate/route.js",
   "/api/generate/status/[jobId]/route": "app/api/generate/status/[jobId]/route.js",
   "/api/history/[id]/route": "app/api/history/[id]/route.js",

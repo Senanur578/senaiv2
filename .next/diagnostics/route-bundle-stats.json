@@ -51,12 +51,12 @@
   },
   {
     "route": "/studio/quick-set",
-    "firstLoadUncompressedJsBytes": 646205,
+    "firstLoadUncompressedJsBytes": 648337,
     "firstLoadChunkPaths": [
       ".next/static/chunks/0qu9zvl_mweju.js",
       ".next/static/chunks/0d3shmwh5_nmn.js",
       ".next/static/chunks/0bqbm0kza9zum.js",
-      ".next/static/chunks/0goqolucpwr~9.js",
+      ".next/static/chunks/0d13nvckh.-2t.js",
       ".next/static/chunks/0mp7uqdx3o_4r.js",
       ".next/static/chunks/0gscbv2oo_ix7.js",
       ".next/static/chunks/0pqt~8bl3ukh4.js",

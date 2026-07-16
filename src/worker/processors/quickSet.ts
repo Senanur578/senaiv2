@@ -39,6 +39,18 @@ async function markGeneration(jobId: string, data: any) {
     throw error
   }
 }
+// Arka plan seçimi (madde 6). custom → kullanıcının kendi prompt'u kullanılır.
+function backgroundClauseFor(bg: any): string {
+  switch (bg) {
+    case 'studio': return 'Background: neutral light-grey seamless studio backdrop with a soft gradient.'
+    case 'home': return 'Background: a warm, tasteful home interior (living room / bedroom), realistic lifestyle setting.'
+    case 'outdoor': return 'Background: a natural outdoor setting with soft daylight and shallow depth of field.'
+    case 'custom': return ''
+    case 'white':
+    default: return 'Background: pure seamless white studio (#FFFFFF) with soft, even lighting.'
+  }
+}
+
 export async function processQuickSet(job: any) {
   const { jobId, userId, productName, creditCost, referenceImagesBase64 = [] } = job.data
   const customPrompt = job.data.prompt
@@ -50,7 +62,12 @@ export async function processQuickSet(job: any) {
   const targetAspectRatio = job.data.aspectRatio ?? '9:16'
   const realismSuffix = language === 'tr' ? HUMAN_REALISM_SUFFIX_TR : HUMAN_REALISM_SUFFIX_EN
   const finalNegative = `${GLOBAL_NEGATIVE_PROMPT}, ${NEGATIVE_REALISM}` + ', altered logo, distorted brand text, misspelled text, gibberish lettering, changed product colour,' + ' different pattern, warped product shape, product cut out and pasted, floating product, missing shadow'
-  const jpegQuality = 95
+  // Taslak (madde 9): düşük çözünürlük + hızlı + ucuz önizleme.
+  const isDraft = quality === 'draft'
+  const jpegQuality = isDraft ? 82 : 95
+  const outW = isDraft ? Math.max(256, Math.round(targetWidth * 0.5)) : targetWidth
+  const outH = isDraft ? Math.max(256, Math.round(targetHeight * 0.5)) : targetHeight
+  const bgClause = backgroundClauseFor(job.data.background)
   const PRODUCT_LOCK = 'PRODUCT INTEGRITY — MANDATORY, OVERRIDES ANY CONFLICTING INSTRUCTION: '
     + 'Reproduce the product from the reference image exactly. Its colour, logo, brand marks, '
     + 'printed or embroidered text, pattern, print placement, texture, material, stitching, hardware '
@@ -123,6 +140,7 @@ export async function processQuickSet(job: any) {
       `Pure white studio background, soft lighting.`
   const finalPrompt = `${basePrompt}
 ${stylePrompt}
+${bgClause}
 ${GROUNDING}
 Composition: ${compositionRule}
 Ultra sharp, high quality, no noise, no blur, no distortion.
@@ -168,7 +186,7 @@ Avoid: ${finalNegative}`
   }
   try {
     const renderJpeg = (jpegOpts: any) => sharp(outputBuf!)
-      .resize(targetWidth, targetHeight, { fit: 'cover', position: 'centre', withoutEnlargement: false, kernel: 'lanczos3' })
+      .resize(outW, outH, { fit: 'cover', position: 'centre', withoutEnlargement: false, kernel: 'lanczos3' })
       .sharpen({ sigma: 0.8 })
       .jpeg(jpegOpts)
       .toBuffer()
@@ -185,7 +203,7 @@ Avoid: ${finalNegative}`
       rendered = await renderJpeg({ quality: jpegQuality, chromaSubsampling: '4:4:4' })
     }
     outputBuf = rendered
-    wlog(`Resized to ${targetWidth}x${targetHeight} (jpeg quality: ${jpegQuality}, chroma: 4:4:4, sharpen: 0.8, mode: ${jpegMode}, size: ${Math.round(outputBuf.length / 1024)} KB)`)
+    wlog(`Resized to ${outW}x${outH}${isDraft ? ' (DRAFT)' : ''} (jpeg quality: ${jpegQuality}, chroma: 4:4:4, sharpen: 0.8, mode: ${jpegMode}, size: ${Math.round(outputBuf.length / 1024)} KB)`)
   }
   catch (err) {
     wlog(`Sharp resize failed (using original): ${err instanceof Error ? err.message : String(err)}`)

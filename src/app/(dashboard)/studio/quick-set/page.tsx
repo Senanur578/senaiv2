@@ -15,9 +15,25 @@ import { ImageLightbox } from '@/components/ui/ImageLightbox'
 import { FormatSelector } from '@/components/studio/FormatSelector'
 import { IMAGE_FORMATS, ImageFormat, getClosestAspectRatio } from '@/lib/imageFormats'
 
-const QUALITY_OPTIONS = ['1k', '2k', '4k'] as const
+const QUALITY_OPTIONS = ['draft', '1k', '2k', '4k'] as const
 type QualityOption = typeof QUALITY_OPTIONS[number]
-const QUALITY_COSTS: Record<QualityOption, number> = { '1k': 0.1, '2k': 0.3, '4k': 0.5 }
+const QUALITY_COSTS: Record<QualityOption, number> = { draft: 0.05, '1k': 0.1, '2k': 0.3, '4k': 0.5 }
+const QUALITY_LABELS: Record<QualityOption, string> = { draft: 'Taslak', '1k': '1K', '2k': '2K', '4k': '4K' }
+// Stil (madde 1) — worker STYLE_PROMPTS ile eşleşir.
+const STYLE_OPTIONS = [
+  { id: 'marketplace', label: 'Satılık' },
+  { id: 'lifestyle', label: 'Lifestyle' },
+  { id: 'hero', label: 'Hero' },
+  { id: 'studio', label: 'Stüdyo' },
+] as const
+// Arka plan (madde 6).
+const BACKGROUND_OPTIONS = [
+  { id: 'white', label: 'Beyaz' },
+  { id: 'studio', label: 'Stüdyo' },
+  { id: 'home', label: 'Ev' },
+  { id: 'outdoor', label: 'Dış Mekân' },
+  { id: 'custom', label: 'Özel' },
+] as const
 
 interface GenerationHistoryItem {
   id: string
@@ -54,7 +70,35 @@ export default function QuickSetPage() {
   const [displayedImage, setDisplayedImage] = useState<GenerationHistoryItem | null>(null)
   const [showReviseModal, setShowReviseModal] = useState(false)
   const [quality, setQuality] = useState<QualityOption>('1k')
+  const [styleType, setStyleType] = useState<string>('marketplace')
+  const [background, setBackground] = useState<string>('white')
+  const [exporting, setExporting] = useState(false)
   const pollRef = useRef<NodeJS.Timeout | null>(null)
+
+  const handleExport = async () => {
+    const genId = displayedImage?.id
+    const jid = pendingGenInfo?.jobId
+    if (!genId && !jid) return
+    setExporting(true)
+    try {
+      const res = await fetchWithAuth('/api/export', token, {
+        method: 'POST',
+        body: JSON.stringify(genId ? { generationId: genId } : { jobId: jid }),
+      })
+      if (!res.ok) throw new Error('export')
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'posemod-export.zip'
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch {
+      setError('Dışa aktarma başarısız')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   const getFormatDimensions = () => {
     if (selectedFormat.id === 'custom') return { width: customWidth, height: customHeight }
@@ -134,7 +178,7 @@ export default function QuickSetPage() {
       const aspectRatio = getClosestAspectRatio(width, height)
       const res = await fetchWithAuth('/api/generate', token, {
         method: 'POST',
-        body: JSON.stringify({ type: 'quick_set', productName, quality, prompt: customPrompt || undefined, inputUrls, width, height, aspectRatio, language }),
+        body: JSON.stringify({ type: 'quick_set', productName, quality, prompt: customPrompt || undefined, inputUrls, width, height, aspectRatio, language, styleType, background }),
       })
       const data = await res.json()
       if (res.status === 402) { setShowCreditModal(true); return }
@@ -335,6 +379,38 @@ export default function QuickSetPage() {
               </div>
             </div>
 
+            {/* Stil (madde 1) */}
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-1.5">Stil</label>
+              <div className="grid grid-cols-4 gap-2">
+                {STYLE_OPTIONS.map((s) => (
+                  <button
+                    key={s.id}
+                    onClick={() => setStyleType(s.id)}
+                    className={`py-2 rounded-lg text-xs font-medium transition-colors ${styleType === s.id ? 'bg-purple-600 text-white' : 'bg-zinc-900 border border-white/10 text-gray-400 hover:border-white/20'}`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Arka plan (madde 6) */}
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-1.5">Arka Plan</label>
+              <div className="grid grid-cols-5 gap-1.5">
+                {BACKGROUND_OPTIONS.map((b) => (
+                  <button
+                    key={b.id}
+                    onClick={() => setBackground(b.id)}
+                    className={`py-2 rounded-lg text-[11px] font-medium transition-colors ${background === b.id ? 'bg-purple-600 text-white' : 'bg-zinc-900 border border-white/10 text-gray-400 hover:border-white/20'}`}
+                  >
+                    {b.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* Format */}
             <FormatSelector
               selectedFormat={selectedFormat}
@@ -348,18 +424,18 @@ export default function QuickSetPage() {
             {/* Quality */}
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1.5">{t.studio.quickSet.quality}</label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-4 gap-2">
                 {QUALITY_OPTIONS.map((q) => (
                   <button
                     key={q}
                     onClick={() => setQuality(q)}
-                    className={`py-2 rounded-lg text-sm font-medium transition-colors ${
+                    className={`py-2 rounded-lg text-xs font-medium transition-colors ${
                       quality === q
                         ? 'bg-purple-600 text-white'
                         : 'bg-zinc-900 border border-white/10 text-gray-400 hover:border-white/20'
                     }`}
                   >
-                    {q.toUpperCase()}
+                    {QUALITY_LABELS[q]}
                     <div className="text-[10px] text-yellow-400 mt-0.5">{QUALITY_COSTS[q]} K</div>
                   </button>
                 ))}
@@ -441,6 +517,15 @@ export default function QuickSetPage() {
                         <Download size={10} />
                         {t.common.download}
                       </a>
+                      <button
+                        onClick={handleExport}
+                        disabled={exporting}
+                        title="Trendyol / IG / Story / Banner boyutlarında zip indir"
+                        className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-white/6 hover:bg-white/10 text-gray-300 hover:text-white transition-colors h-7 disabled:opacity-50"
+                      >
+                        <Download size={10} />
+                        {exporting ? '...' : 'Set indir'}
+                      </button>
                       {status === 'completed' && (
                         <button onClick={reset} className="px-2 py-1 rounded-md text-xs text-gray-600 hover:text-gray-400 hover:bg-white/4 transition-colors h-7">
                           {t.studio.quickSet.newImage}

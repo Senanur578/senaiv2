@@ -42,6 +42,7 @@ export async function POST(request: NextRequest) {
       aspectRatio?: string
       language?: string
       styleType?: string
+      background?: string
       selectedFrames?: string[]
       sourceImageUrl?: string
       revisionPrompt?: string
@@ -63,6 +64,7 @@ export async function POST(request: NextRequest) {
       aspectRatio,
       language = 'tr',
       styleType,
+      background,
       selectedFrames,
       sourceImageUrl,
       revisionPrompt,
@@ -225,7 +227,9 @@ export async function POST(request: NextRequest) {
 
     let creditCost: number
     if (type === 'quick_set') {
-      creditCost = quality === '4k'
+      creditCost = quality === 'draft'
+        ? 0.05
+        : quality === '4k'
         ? (CREDIT_COSTS.quick_set_4k ?? 0.5)
         : quality === '2k'
         ? (CREDIT_COSTS.quick_set_2k ?? 0.3)
@@ -294,6 +298,7 @@ export async function POST(request: NextRequest) {
       aspectRatio: aspectRatio ?? null,
       language,
       styleType,
+      background,
       selectedFrames,
     })
 

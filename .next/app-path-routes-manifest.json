@@ -16,6 +16,7 @@
   "/api/auth/login/route": "/api/auth/login",
   "/api/auth/register/route": "/api/auth/register",
   "/api/credits/balance/route": "/api/credits/balance",
+  "/api/export/route": "/api/export",
   "/api/generate/route": "/api/generate",
   "/api/generate/status/[jobId]/route": "/api/generate/status/[jobId]",
   "/api/history/[id]/route": "/api/history/[id]",

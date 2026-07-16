@@ -77,3 +77,34 @@ yönlendirme), `/api/payment/webhook` (başarıda `addCredits` + CreditTransacti
 + Payment completed + Invoice), satın alma UI.
 **Sağlayıcı önerisi:** **iyzico** (birincil) — Türkiye pazarı, TRY, yerel kart + taksit, Trendyol
 satıcı hedefine uygun, kolay webhook. Alternatif **PayTR**. Stripe Türkiye'de sınırlı → önerilmez.
+
+### Ödeme planı detayı (YARIN birlikte — bu gece sadece plan)
+
+**Kredi paketi kataloğu (öneri — TRY fiyatları iş kararı, placeholder):**
+| Paket | Kredi | ~Ne yapar | Öneri ₺ (netleştirilecek) |
+|---|---|---|---|
+| Deneme | 10 | ~6 set veya ~100 tekil | ₺199 |
+| Profesyonel | 50 | ~33 set | ₺799 (kredi başı ~%20 indirim) |
+| İşletme | 150 | ~100 set | ₺1.999 (kredi başı ~%33 indirim) |
+
+Fiyatlama çerçevesi: **Vertex (Nano Banana Pro) görsel maliyeti × marj**. Set = 8 görsel ≈ ~$0.6-0.9
+Vertex → 1.5 kredi (tutarlılık primi ~2× ham). Kredi→₺ dönüşümü kredi başı Vertex maliyeti ×
+3-4 marj ile belirlenir; paket indirimleri hacmi teşvik eder. Kesin ₺'yi birlikte netleştireceğiz.
+
+**iyzico entegrasyon adımları (yarın uygulanacak):**
+1. **Kurulum:** iyzico merchant hesabı + API key/secret (Secret Manager: `iyzico-api-key`,
+   `iyzico-secret`). Sandbox ile başla. `iyzipay` node paketi.
+2. **Katalog:** `lib/creditPackages.ts` — paket id, kredi, ₺ fiyat, açıklama (tek kaynak).
+3. **`POST /api/payment/create`:** auth'lu; paket id alır → `Payment` (status='pending',
+   provider='iyzico', creditsPurchased=paket.kredi, amount=₺) oluşturur → iyzico
+   Checkout Form / 3DS başlatır → ödeme sayfası token/URL döner.
+4. **`POST /api/payment/webhook` (veya callback):** iyzico imza doğrulaması → başarıda tek
+   transaction içinde: `addCredits(userId, paket.kredi, 'purchase:'+paymentId)` +
+   `CreditTransaction(type='purchase')` + `Payment` status='completed', providerTxId, completedAt +
+   `Invoice` oluştur (buyerTaxId/company varsa e-fatura alanları). İdempotent (aynı webhook 2×
+   gelirse çift kredi yok — providerTxId unique kontrolü).
+5. **UI:** `/pricing` sayfasında paketler + "Satın Al" → create → iyzico formu; dönüşte
+   bakiye güncel. Fatura indir (pdfUrl).
+6. **Güvenlik:** webhook imza zorunlu, tutar sunucuda katalogdan doğrulanır (client'tan gelen
+   fiyata güvenilmez), rate-limit (mevcut DB-tabanlı).
+7. **Test:** iyzico sandbox test kartı → create → webhook → kredi eklendi mi + Invoice + idempotency.

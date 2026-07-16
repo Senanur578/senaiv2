@@ -85,6 +85,12 @@
       "namedRegex": "^/api/credits/balance(?:/)?$"
     },
     {
+      "page": "/api/export",
+      "regex": "^/api/export(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/export(?:/)?$"
+    },
+    {
       "page": "/api/generate",
       "regex": "^/api/generate(?:/)?$",
       "routeKeys": {},
