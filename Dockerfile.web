@@ -1,7 +1,6 @@
 # posemod-web — canonical kaynaktan Next.js web image'ı.
-# HAZIRLIK AMAÇLI: bu turda DEPLOY EDİLMEZ. Web tarafında 5 tsc hatası + STYLE-fix4/dl-proxy
-# yeniden yazımı bekliyor (ayrı iş kalemi). Worker deploy'u doğrulandıktan sonra ele alınacak.
-# Not: web tsc hataları için next.config'de typescript.ignoreBuildErrors gerekebilir (ayrı tur).
+# Üretici Cloud Tasks'a çevrildi (lib/queue.ts). Runtime env (WORKER_URL, TASKS_INVOKER_SA,
+# DB/JWT/GCS) Cloud Run tarafından verilir.
 
 FROM node:20-bookworm-slim AS deps
 WORKDIR /app
@@ -16,6 +15,12 @@ RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-c
   && rm -rf /var/lib/apt/lists/*
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# Build-time placeholder env (NODE_ENV=production'da next build JWT_SECRET vb. ister).
+# Gerçek değerler runtime'da Cloud Run'dan gelir.
+ENV NODE_ENV=production
+ENV DATABASE_URL="postgresql://build:build@localhost:5432/build"
+ENV JWT_SECRET="build-time-placeholder-secret-min-32-characters"
+ENV REDIS_URL="redis://localhost:6379"
 RUN npx prisma generate
 RUN npm run build
 

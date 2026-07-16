@@ -1,0 +1,58 @@
+# posemod-web üretim hattı: prisma drift gate → next build image → push.
+# Kullanım:
+#   SHA=$(git rev-parse --short HEAD)
+#   gcloud builds submit --project marjinx-sena --region us-central1 \
+#     --config cloudbuild.web.yaml --substitutions=_SHA=$SHA
+
+substitutions:
+  _SHA: 'dev'
+  _REPO: 'us-central1-docker.pkg.dev/marjinx-sena/posemod'
+
+steps:
+  - id: install
+    name: 'node:20-bookworm-slim'
+    entrypoint: bash
+    args: ['-c', 'apt-get update -y >/dev/null && apt-get install -y --no-install-recommends openssl >/dev/null && npm ci']
+
+  - id: prisma-generate
+    name: 'node:20-bookworm-slim'
+    entrypoint: bash
+    args: ['-c', 'apt-get update -y >/dev/null && apt-get install -y --no-install-recommends openssl >/dev/null && npx prisma generate']
+
+  - id: prisma-drift
+    name: 'node:20-bookworm-slim'
+    entrypoint: bash
+    secretEnv: ['DATABASE_URL']
+    args:
+      - '-c'
+      - |
+        apt-get update -y >/dev/null && apt-get install -y --no-install-recommends openssl >/dev/null
+        npx prisma db pull --print --url="$$DATABASE_URL" > /tmp/live.prisma 2>/dev/null
+        if [ ! -s /tmp/live.prisma ]; then echo "db pull basarisiz"; exit 1; fi
+        sig() { grep -E '^(model |enum |  [a-zA-Z])' "$$1" | sed -E 's/[[:space:]]+/ /g' | sort; }
+        if ! diff <(sig prisma/schema.prisma) <(sig /tmp/live.prisma) > /tmp/drift.txt; then
+          echo "PRISMA DRIFT — DURULDU:"; cat /tmp/drift.txt; exit 1
+        fi
+        echo "prisma drift YOK"
+
+  - id: build
+    name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-f', 'Dockerfile.web', '-t', '${_REPO}/posemod-web:${_SHA}', '.']
+
+  - id: push
+    name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '${_REPO}/posemod-web:${_SHA}']
+
+images:
+  - '${_REPO}/posemod-web:${_SHA}'
+
+availableSecrets:
+  secretManager:
+    - versionName: projects/marjinx-sena/secrets/posemod-database-url/versions/latest
+      env: DATABASE_URL
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: 'E2_HIGHCPU_8'
+
+timeout: '2400s'
