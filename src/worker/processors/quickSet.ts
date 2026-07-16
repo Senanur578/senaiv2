@@ -53,6 +53,9 @@ function backgroundClauseFor(bg: any): string {
 
 export async function processQuickSet(job: any) {
   const { jobId, userId, productName, creditCost, referenceImagesBase64 = [] } = job.data
+  // Madde 4 — rol-etiketli opsiyonel referanslar. Yoksa akış eskisiyle birebir aynı.
+  const modelRefBase64: string | undefined = job.data.modelRefBase64 || undefined
+  const sceneRefBase64: string | undefined = job.data.sceneRefBase64 || undefined
   const customPrompt = job.data.prompt
   const jobType = job.name
   const language = job.data.language ?? 'tr'
@@ -123,6 +126,30 @@ export async function processQuickSet(job: any) {
   }
   const hasRef = referenceImagesBase64.length > 0
   wlog(`Reference image: ${hasRef ? `YES (${referenceImagesBase64.length} images)` : 'NO'}`)
+  // Madde 4 — rol lejantı. Görseller nanoBanana'ya SABİT sırayla eklenir: ürün → model → sahne.
+  // Numaralandırma yalnızca VERİLEN roller üzerinden dinamik yapılır ki "Image N" göndermeleri hizalı kalsın.
+  const roleLines: string[] = []
+  let imgIdx = 0
+  if (hasRef) {
+    imgIdx++
+    roleLines.push(`Image ${imgIdx} = THE PRODUCT. Reproduce it EXACTLY; it is locked (see PRODUCT INTEGRITY). This image is the single source of truth for the product.`)
+  }
+  if (modelRefBase64) {
+    imgIdx++
+    roleLines.push(`Image ${imgIdx} = MODEL reference. Use it ONLY for the model's appearance (face, hair, skin tone, body type) and pose. Do NOT take any garment, product, logo, text or background from it.`)
+  }
+  if (sceneRefBase64) {
+    imgIdx++
+    roleLines.push(`Image ${imgIdx} = SCENE reference. Use it ONLY for the environment, background, lighting, mood and composition. Do NOT take any product, garment or model identity from it — the product must stay exactly as the PRODUCT image.`)
+  }
+  const roleLegend = roleLines.length > 1
+    ? `REFERENCE IMAGES — read each role strictly, do not mix roles:\n${roleLines.map((l) => `• ${l}`).join('\n')}`
+    : ''
+  if (modelRefBase64 || sceneRefBase64) {
+    wlog(`Roles: product=${hasRef ? 'Y' : 'N'} model=${modelRefBase64 ? 'Y' : 'N'} scene=${sceneRefBase64 ? 'Y' : 'N'}`)
+  }
+  // Sahne referansı verilmişse ortamı O yönetir → sabit arka plan cümlesini bastır (çakışmayı önle).
+  const effectiveBgClause = sceneRefBase64 ? '' : bgClause
   const compositionRule = getCompositionRule(targetWidth, targetHeight)
   // The web app bakes an aspect-ratio phrase into the prompt (e.g. "9:16 dikey oran") that can
   // disagree with the ratio we actually request from Gemini. Realign it with geminiAspect so the
@@ -139,8 +166,9 @@ export async function processQuickSet(job: any) {
       (hasRef ? `Keep this exact product identical: same color, pattern, fabric, design, details.\n` : '') +
       `Pure white studio background, soft lighting.`
   const finalPrompt = `${basePrompt}
+${roleLegend}
 ${stylePrompt}
-${bgClause}
+${effectiveBgClause}
 ${GROUNDING}
 Composition: ${compositionRule}
 Ultra sharp, high quality, no noise, no blur, no distortion.
@@ -154,13 +182,18 @@ Avoid: ${finalNegative}`
     if (hasRef && referenceImagesBase64[0]) {
       outputBuf = await generateProductPose({
         productImageBase64: referenceImagesBase64[0],
+        modelRefBase64,
+        sceneRefBase64,
         posePrompt: finalPrompt,
         aspectRatio: geminiAspect,
         imageSize: geminiImageSize,
       })
     }
     else {
+      // Ürün görseli yoksa model/sahne referansları da anlamsızdır (koruyacak ürün yok) — yine de
+      // sahne referansı verildiyse ortam için geçir; model referansı tek başına ürünsüz kullanılmaz.
       outputBuf = await generateProductPose({
+        sceneRefBase64,
         posePrompt: finalPrompt,
         aspectRatio: geminiAspect,
         imageSize: geminiImageSize,

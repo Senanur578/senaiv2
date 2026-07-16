@@ -35,6 +35,53 @@ const BACKGROUND_OPTIONS = [
   { id: 'custom', label: 'Özel' },
 ] as const
 
+// Madde 4 — rol-etiketli tek-görsel yükleme alanı. Ürün / Model / Sahne için ayrı ayrı kullanılır.
+function RoleUpload({ file, onFile, onClear, title, hint, accent, badge }: {
+  file: File | null
+  onFile: (f: File) => void
+  onClear: () => void
+  title: string
+  hint: string
+  accent?: boolean
+  badge?: string
+}) {
+  const onDrop = useCallback((accepted: File[]) => { if (accepted[0]) onFile(accepted[0]) }, [onFile])
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop, accept: { 'image/*': [] }, maxSize: 10 * 1024 * 1024, maxFiles: 1, multiple: false,
+  })
+  return (
+    <div>
+      <div className="flex items-center gap-1.5 mb-0.5">
+        <label className="text-xs font-semibold text-gray-200">{title}</label>
+        {badge && <span className={`text-[9px] px-1.5 py-0.5 rounded-full ${accent ? 'bg-purple-500/15 text-purple-300' : 'bg-white/5 text-zinc-500'}`}>{badge}</span>}
+      </div>
+      <p className="text-[10.5px] text-zinc-500 mb-1.5 leading-snug">{hint}</p>
+      {!file ? (
+        <div
+          {...getRootProps()}
+          className={`border border-dashed rounded-xl py-2.5 px-3 text-center cursor-pointer transition min-h-[58px] flex flex-col items-center justify-center ${
+            isDragActive ? 'border-purple-500 bg-purple-500/10' : accent ? 'border-purple-500/25 hover:border-purple-500/45' : 'border-white/10 hover:border-white/20'
+          }`}
+        >
+          <input {...getInputProps()} />
+          <Upload size={14} className="text-gray-600 mb-0.5" />
+          <p className="text-[11px] text-gray-500">Yükle veya sürükle</p>
+        </div>
+      ) : (
+        <div className="relative group w-16 h-16">
+          <img src={URL.createObjectURL(file)} alt="" className="w-full h-full object-cover rounded-lg" />
+          <button
+            onClick={onClear}
+            className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-[#1a1a1a] border border-white/15 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
+          >
+            <X size={10} className="text-gray-300" />
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 interface GenerationHistoryItem {
   id: string
   url: string
@@ -51,7 +98,10 @@ export default function QuickSetPage() {
   const { token, refreshCredits, user } = useAuth()
   const { t, language } = useLanguage()
   const router = useRouter()
-  const [files, setFiles] = useState<File[]>([])
+  // Madde 4 — rol-etiketli üç referans. Ürün ana referans; model/sahne opsiyonel.
+  const [productFile, setProductFile] = useState<File | null>(null)
+  const [modelFile, setModelFile] = useState<File | null>(null)
+  const [sceneFile, setSceneFile] = useState<File | null>(null)
   const [productName, setProductName] = useState('')
   const [customPrompt, setCustomPrompt] = useState('')
   const [loading, setLoading] = useState(false)
@@ -155,30 +205,20 @@ export default function QuickSetPage() {
     localStorage.setItem(`ps_quickset_history_${user.id}`, JSON.stringify(sessionHistory.slice(0, 20)))
   }, [sessionHistory, user?.id])
 
-  const onDrop = useCallback((accepted: File[]) => {
-    setFiles((prev) => [...prev, ...accepted].slice(0, 3))
-  }, [])
-
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    accept: { 'image/*': [] },
-    maxSize: 10 * 1024 * 1024,
-    maxFiles: 3,
-  })
-
-  const removeFile = (index: number) => setFiles((prev) => prev.filter((_, i) => i !== index))
-
   const handleGenerate = async () => {
     if (!productName.trim()) return
     setLoading(true)
     setError('')
     try {
-      const inputUrls = await Promise.all(files.map(toVertexCompatibleDataUrl))
+      // Ürün = ana referans (inputUrls[0]). Model/sahne rol-etiketli ayrı alanlar (Madde 4).
+      const inputUrls = productFile ? [await toVertexCompatibleDataUrl(productFile)] : []
+      const modelRefImage = modelFile ? await toVertexCompatibleDataUrl(modelFile) : undefined
+      const sceneRefImage = sceneFile ? await toVertexCompatibleDataUrl(sceneFile) : undefined
       const { width, height } = getFormatDimensions()
       const aspectRatio = getClosestAspectRatio(width, height)
       const res = await fetchWithAuth('/api/generate', token, {
         method: 'POST',
-        body: JSON.stringify({ type: 'quick_set', productName, quality, prompt: customPrompt || undefined, inputUrls, width, height, aspectRatio, language, styleType, background }),
+        body: JSON.stringify({ type: 'quick_set', productName, quality, prompt: customPrompt || undefined, inputUrls, modelRefImage, sceneRefImage, width, height, aspectRatio, language, styleType, background }),
       })
       const data = await res.json()
       if (res.status === 402) { setShowCreditModal(true); return }
@@ -305,46 +345,37 @@ export default function QuickSetPage() {
           {/* Left column — form */}
           <div className="w-[420px] shrink-0 bg-zinc-900/40 border border-white/10 rounded-2xl p-5 space-y-4">
 
-            {/* Reference images */}
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1.5">
-                {t.studio.quickSet.referenceImages} <span className="text-xs text-zinc-500 font-normal">({t.common.optional})</span>
-              </label>
-              {files.length === 0 ? (
-                <div
-                  {...getRootProps()}
-                  className={`border border-dashed rounded-xl py-3 px-4 text-center cursor-pointer transition min-h-[80px] flex flex-col items-center justify-center ${
-                    isDragActive ? 'border-purple-500 bg-purple-500/10' : 'border-white/10 hover:border-white/20'
-                  }`}
-                >
-                  <input {...getInputProps()} />
-                  <Upload size={16} className="text-gray-600 mb-1" />
-                  <p className="text-xs text-gray-500">{t.studio.quickSet.uploadHint}</p>
-                  <p className="text-xs text-zinc-500 mt-0.5">{t.studio.quickSet.maxSize}</p>
-                </div>
-              ) : (
-                <div className="flex gap-2 flex-wrap">
-                  {files.map((f, i) => (
-                    <div key={i} className="relative group w-16 h-16 shrink-0">
-                      <img src={URL.createObjectURL(f)} alt="" className="w-full h-full object-cover rounded-lg" />
-                      <button
-                        onClick={() => removeFile(i)}
-                        className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-[#1a1a1a] border border-white/15 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
-                      >
-                        <X size={10} className="text-gray-300" />
-                      </button>
-                    </div>
-                  ))}
-                  {files.length < 3 && (
-                    <div
-                      {...getRootProps()}
-                      className="w-16 h-16 border-2 border-dashed border-white/10 hover:border-white/20 rounded-lg flex items-center justify-center cursor-pointer transition shrink-0"
-                    >
-                      <input {...getInputProps()} />
-                      <Upload size={14} className="text-gray-600" />
-                    </div>
-                  )}
-                </div>
+            {/* Rol-etiketli referanslar (Madde 4) */}
+            <div className="space-y-3">
+              <RoleUpload
+                file={productFile}
+                onFile={setProductFile}
+                onClear={() => setProductFile(null)}
+                title="Ürün görseli"
+                hint="Korunacak ürün. Renk, logo, yazı ve desen birebir aynı kalır."
+                badge="önerilir"
+                accent
+              />
+              <RoleUpload
+                file={modelFile}
+                onFile={setModelFile}
+                onClear={() => setModelFile(null)}
+                title="Model / poz referansı"
+                hint="Modelin görünümü ve duruşu buradan alınır. Üründen hiçbir şey değişmez."
+                badge="opsiyonel"
+              />
+              <RoleUpload
+                file={sceneFile}
+                onFile={setSceneFile}
+                onClear={() => setSceneFile(null)}
+                title="Stil / sahne referansı"
+                hint="Ortam, ışık ve kompozisyon buradan alınır. Ürün aynı kalır."
+                badge="opsiyonel"
+              />
+              {(modelFile || sceneFile) && !productFile && (
+                <p className="text-[10.5px] text-yellow-500/80 leading-snug">
+                  Model/sahne referansı ürün görseliyle birlikte çalışır — en iyi sonuç için bir ürün görseli de ekleyin.
+                </p>
               )}
             </div>
 
@@ -372,7 +403,7 @@ export default function QuickSetPage() {
               <div className="flex justify-end mt-1.5">
                 <PromptGeneratorButton
                   productName={productName}
-                  hasReference={files.length > 0}
+                  hasReference={!!productFile}
                   currentPrompt={customPrompt}
                   onPromptGenerated={(newPrompt) => setCustomPrompt(newPrompt)}
                 />

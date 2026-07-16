@@ -36,6 +36,9 @@ export async function POST(request: NextRequest) {
       inputUrls?: string[]
       productImageBase64?: string
       backgroundImageBase64?: string | null
+      // Madde 4 — rol-etiketli opsiyonel referanslar (data URI). Yoksa eski tek-görsel akışı bozulmaz.
+      modelRefImage?: string | null
+      sceneRefImage?: string | null
       selectedPoses?: string[]
       width?: number
       height?: number
@@ -58,6 +61,8 @@ export async function POST(request: NextRequest) {
       inputUrls = [],
       productImageBase64,
       backgroundImageBase64,
+      modelRefImage,
+      sceneRefImage,
       selectedPoses = [],
       width,
       height,
@@ -255,6 +260,9 @@ export async function POST(request: NextRequest) {
       const b64 = stripDataUri(dataUri)
       if (b64) referenceImagesBase64.push(b64)
     }
+    // Madde 4 — rol referansları (opsiyonel). Ürün = referenceImagesBase64[0] (mevcut sözleşme korunur).
+    const modelRefBase64 = stripDataUri(modelRefImage)
+    const sceneRefBase64 = stripDataUri(sceneRefImage)
 
     const generationData = {
       userId: user.id,
@@ -292,6 +300,8 @@ export async function POST(request: NextRequest) {
       mannequinId,
       prompt,
       referenceImagesBase64,
+      modelRefBase64,
+      sceneRefBase64,
       creditCost,
       width: width ?? null,
       height: height ?? null,

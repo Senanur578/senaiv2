@@ -63,6 +63,10 @@ async function renderFix5(buf: Buffer, w: number, h: number, jpegQuality: number
 
 export async function processTrendyolSet(job: any) {
   const { jobId, userId, productName, creditCost, referenceImagesBase64 = [] } = job.data
+  // Madde 4 — kullanıcı model referansı (opsiyonel). Verilirse K6 modelin görünümünü/pozunu
+  // BUNDAN alır (ürün yine kilitli). Kayıtlı koleksiyon modeli mantığıyla çelişmez: set akışında
+  // kayıtlı model yok, referans verildiğinde kazanır. K6→K7 aynı-model aktarımı ayrı değişkendir.
+  const userModelRefBase64: string | undefined = job.data.modelRefBase64 || undefined
   const language = job.data.language ?? 'tr'
   // Trendyol standardı 1200x1800 (2:3). Kullanıcı override edebilir.
   const targetWidth = job.data.width && job.data.width > 0 ? job.data.width : 1200
@@ -93,11 +97,17 @@ export async function processTrendyolSet(job: any) {
   for (const frame of frames) {
     try {
       const basePrompt = frame.prompt(productName || 'ürün')
-      const fullPrompt = `${basePrompt}\n${GROUNDING}\n${PRODUCT_LOCK}`
+      // K6'da kullanıcı model referansı varsa: rol lejantını ekle (Image 1 = ürün kilitli, Image 2 = model görünümü).
+      const useUserModel = !!frame.model && !!userModelRefBase64
+      const roleClause = useUserModel
+        ? `\nREFERENCE IMAGES: Image 1 = THE PRODUCT (locked, reproduce exactly). Image 2 = MODEL reference — use it ONLY for the model's appearance (face, hair, skin tone, body) and pose; take NO garment/product from it.`
+        : ''
+      const fullPrompt = `${basePrompt}${roleClause}\n${GROUNDING}\n${PRODUCT_LOCK}`
       // K7 aynı modeli korumak için K6 çıktısını referans alır; diğerleri ürün referansı.
       const refImage = frame.modelRef && modelRefBase64 ? modelRefBase64 : productBase64
       const raw = await generateProductPose({
         productImageBase64: refImage,
+        modelRefBase64: useUserModel ? userModelRefBase64 : undefined,
         posePrompt: fullPrompt,
         aspectRatio: geminiAspect,
         imageSize: '1K',

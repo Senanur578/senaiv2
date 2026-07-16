@@ -30,6 +30,10 @@ export interface NanoBananaParams {
   prompt: string
   productImageBase64?: string
   mannequinImageBase64?: string
+  // Madde 4 — rol-etiketli çoklu referans. Sırayla eklenir (ürün, manken, model, sahne).
+  // Prompt bunları sıra numarasıyla (Image 1/2/3...) tarif ettiği için ekleme sırası SABİT olmalı.
+  modelRefBase64?: string
+  sceneRefBase64?: string
   aspectRatio?: string
   imageSize?: string
 }
@@ -47,6 +51,14 @@ export async function generateWithNanaBanana(
   }
   if (params.mannequinImageBase64) {
     parts.push({ inlineData: { mimeType: 'image/jpeg', data: params.mannequinImageBase64 } })
+  }
+  // Sıra: ürün → manken → model → sahne (yalnızca verilenler). Prompt'taki "Image N" göndermeleri
+  // bu sırayla hizalanır. Boş roller atlanır, dolayısıyla numaralandırma prompt tarafında dinamik yapılır.
+  if (params.modelRefBase64) {
+    parts.push({ inlineData: { mimeType: 'image/jpeg', data: params.modelRefBase64 } })
+  }
+  if (params.sceneRefBase64) {
+    parts.push({ inlineData: { mimeType: 'image/jpeg', data: params.sceneRefBase64 } })
   }
   parts.push({ text: params.prompt })
 
@@ -180,6 +192,9 @@ export async function generateMannequinPose(params: {
 
 export async function generateProductPose(params: {
   productImageBase64?: string
+  // Madde 4 — opsiyonel rol referansları. Verilmezse davranış eskisiyle birebir aynı (tek görsel).
+  modelRefBase64?: string
+  sceneRefBase64?: string
   posePrompt: string
   aspectRatio?: string
   imageSize?: string
@@ -188,6 +203,8 @@ export async function generateProductPose(params: {
     const { buffer } = await generateWithNanaBanana({
       prompt: params.posePrompt,
       productImageBase64: params.productImageBase64,
+      modelRefBase64: params.modelRefBase64,
+      sceneRefBase64: params.sceneRefBase64,
       aspectRatio: params.aspectRatio || '9:16',
       imageSize: params.imageSize,
     })
