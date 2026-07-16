@@ -17,7 +17,7 @@ diğerleri tamamlanır, kısmi set döner.
 | # | Özellik | Durum |
 |---|---|---|
 | 1 | Stil seçimi (Satılık/Lifestyle/Hero/Stüdyo) | ✅ **CANLI + test edildi** (UI seçici + worker STYLE_PROMPTS) |
-| 2 | Otomatik prompt geliştirme + gelişmiş mod | worker detaylı final prompt üretiyor; gelişmiş mod (PromptGeneratorButton) var → kısmi |
+| 2 | Otomatik prompt geliştirme + gelişmiş mod | ✅ **CANLI + test edildi**: quick-set + e-ticaret'te PromptGeneratorButton; e-ticaret gelişmiş modda kareye eklenen ek talimat düzenlenebilir |
 | 3 | Ana model Nano Banana Pro | ✅ CANLI |
 | 4 | Çoklu referans (ürün/model/sahne) | ✅ **CANLI + test edildi**: generateWithNanaBanana çoklu-görsele genişletildi (ürün→model→sahne sıralı); worker dinamik rol lejantı kurar; sahne ref ortamı yönetir; trendyol_set K6 kullanıcı model referansını kullanır. UI 3 rol-etiketli alan. 4/4 gerçek üretim (yalnız ürün / +model / +sahne / üçü): 1200×1800, 4:4:4 fix5, 4/4 benzersiz çıktı; worker logu `Roles: product=Y model=Y scene=Y` doğruladı. |
 | 5 | Otomatik arka plan kaldırma | 🚫 ENGELLENDİ: remove.bg anahtarı / self-host rembg gerekli |
@@ -69,6 +69,26 @@ Deploy: worker `00018-pmv`, web `00018-qnj`. Rollback: worker `00017-96x`, web `
   (tek rol → lejant bastırılır). Test verisi + GCS temizlendi.
 - Deploy: worker `posemod-worker-00020-97p`, web `posemod-web-00020-c5v` (image `48cb8c5`).
   **Rollback:** worker `00019-nwk`, web `00019-7nw`.
+
+## E-Ticaret Çekimi sayfası onarımı — CANLI + test edildi
+Canlı kullanıcı testinden gelen 4 hata giderildi + sayfa yeni altyapıya tam bağlandı.
+- **Kök neden (bug 1):** sayfa `type:'ecommerce'` gönderiyordu → worker `processQuickSet` (TEK görsel).
+  Düzeltildi: sayfa artık `type:'trendyol_set'` (8 kare) gönderir.
+- **Kare seçimi (1-8)** + seçime **oranlı kredi** ön gösterimi (route: `round(1.5×kare/8)`, 8 kare=1.5).
+- **Kare-kare canlı ilerleme:** worker her başarılı kareden sonra `outputUrls`'i yazar (`markGeneration`
+  status='processing'); status poll bunları anında gösterir. Test: `0→1→…→8` gözlemlendi.
+- **Tek kare yeniden üretim:** `storageJobId` ile çıktı orijinal set klasörüne yazılır → set + zip tutarlı.
+  Test: 01-ana yeniden üretildi, set 8/8 kaldı, içerik hash'i değişti (overwrite doğrulandı).
+- **Trendyol paketi indir:** `/api/export` `raw:true` modu → kareler boyutlandırılmadan, orijinal adıyla,
+  sıralı zip. Test: 8 dosya `01-ana.jpg…08-ghost.jpg`, her biri 1200×1800.
+- **Zoom/lightbox:** tüm karelerde `ImageZoom` + `ImageLightbox` (prev/next gezinme).
+- **Stil + madde 4 rolleri + gelişmiş prompt:** worker trendyol_set `styleType` + ek prompt + sahne ref
+  (model kareleri) alır; UI'da stil seçici, ürün/model/sahne yükleme, gelişmiş mod textarea + PromptGenerator.
+- Paylaşılan `RoleUpload` bileşeni (`src/components/studio/RoleUpload.tsx`).
+- **Test (gerçek üretim):** 8/8 kare 1200×1800 4:4:4 fix5; kredi 5→3.5; zip 8 doğru ad; kare-kare ilerleme;
+  yeniden üretim overwrite. Test verisi + GCS temizlendi.
+- Deploy: worker `posemod-worker-00021-z7q`, web `posemod-web-00021-wgm` (image `a606b20`).
+  **Rollback:** worker `00020-97p`, web `00020-c5v`.
 
 ## Kalan maddeler (dürüst durum)
 Faz 1 UI (1 stil seçici, 4 çoklu-rol, 6 arka plan, 9 taslak, 10 oran preset, 11 export/zip,
