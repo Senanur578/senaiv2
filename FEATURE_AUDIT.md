@@ -44,4 +44,36 @@ diğerleri tamamlanır, kısmi set döner.
 | 26 | Hazır şablonlar | YENİ → planlı |
 | 27 | Favori ayarlar | YENİ → planlı |
 
-(Bu tablo her faz sonunda güncellenir.)
+## Bu gece — tamamlanan + deploy edilen (gerçek üretimle test edildi)
+- **Faz 2 çekirdeği: Trendyol 8-Kareli Set Motoru** (`trendyol_set` worker job + API + kredi 1.5)
+  → K1-K5 ürün ref, K6 model-ön, **K7 K6-referans (aynı model)**, K8 ghost mannequin.
+  Test: 8/8 kare, her biri **1200x1800 (Trendyol 2:3), 4:4:4 fix5**, kredi doğru düştü, temizlendi.
+  Bu, madde **19 (giydirme), 21 (ghost), 24 (aynı model)** ve kısmen **22 (flat lay)** kapsar.
+- Değişmezler doğrulandı: **3** (Nano Banana Pro), **7** (PRODUCT_LOCK), **8** (GROUNDING) ✅ CANLI.
+
+Deploy: worker `00018-pmv`, web `00018-qnj`. Rollback: worker `00017-96x`, web `00017-bgr`.
+
+## Kalan maddeler (dürüst durum)
+Faz 1 UI (1 stil seçici, 4 çoklu-rol, 6 arka plan, 9 taslak, 10 oran preset, 11 export/zip,
+12 kredi ön-gösterim), Faz 3 editör (13-18), Faz 4 marka/şablon (25-27), madde 20 (parametrik
+model), 23 (kombin) — **backend altyapısı hazır, UI + wiring gerekiyor**. Sıradaki oturumlarda
+her biri kendi test+deploy döngüsüyle. **ENGELLENEN:** 5 (arka plan kaldırma) ve 13 (inpaint)
+harici servis/anahtar gerektirir (bkz. Engel notu).
+
+### ENGEL notu
+- **Madde 5 (oto arka plan kaldırma):** Gemini native maske/BG-removal sağlamıyor. Gerekli:
+  bir BG-removal servisi (remove.bg API anahtarı) veya self-host `@imgly/background-removal` /
+  `rembg`. Anahtar gelince entegre edilir.
+- **Madde 13 (inpaint/maske):** Gemini maske-tabanlı inpaint desteklemiyor. Gerekli: FLUX Fill
+  veya benzeri (API anahtarı). Anahtar gelince entegre edilir.
+
+## Ödeme altyapısı hazırlığı (yarın için)
+**Şema HAZIR:** `Payment` (currency TRY, status, provider, providerTxId, creditsPurchased,
+metadata, completedAt) + `Invoice` (Türk e-fatura alanları: buyerTaxId, buyerCompany, tax,
+invoiceNumber, pdfUrl) + `CreditTransaction`. Kredi fonksiyonları HAZIR: `addCredits`,
+`getBalance`, `reserveCredits/confirmUsage/refundCredits`.
+**Eksik (yarın):** kredi paketi kataloğu, `/api/payment/create` (Payment pending → sağlayıcıya
+yönlendirme), `/api/payment/webhook` (başarıda `addCredits` + CreditTransaction type='purchase'
++ Payment completed + Invoice), satın alma UI.
+**Sağlayıcı önerisi:** **iyzico** (birincil) — Türkiye pazarı, TRY, yerel kart + taksit, Trendyol
+satıcı hedefine uygun, kolay webhook. Alternatif **PayTR**. Stripe Türkiye'de sınırlı → önerilmez.
