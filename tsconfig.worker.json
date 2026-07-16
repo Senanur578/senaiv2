@@ -5,11 +5,14 @@
     "moduleResolution": "node",
     "noEmit": false,
     "outDir": "./dist-worker",
+    "rootDir": "./src",
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
     }
   },
+  "include": ["src/config/**/*", "src/lib/**/*", "src/worker/**/*"],
+  "exclude": ["node_modules", "dist-worker"],
   "ts-node": {
     "transpileOnly": true,
     "files": true,
