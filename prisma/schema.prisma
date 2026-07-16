@@ -26,7 +26,7 @@ model User {
   lastLoginAt    DateTime?
   lastLoginIp    String?
   createdAt      DateTime            @default(now())
-  updatedAt      DateTime
+  updatedAt      DateTime  @updatedAt
   ActivityLog    ActivityLog[]
   transactions   CreditTransaction[]
   Download       Download[]
@@ -227,7 +227,7 @@ model Subscription {
   startedAt DateTime  @default(now())
   expiresAt DateTime?
   createdAt DateTime  @default(now())
-  updatedAt DateTime
+  updatedAt DateTime @updatedAt
   User      User      @relation(fields: [userId], references: [id])
 }
 
