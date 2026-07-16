@@ -16,18 +16,18 @@ diğerleri tamamlanır, kısmi set döner.
 
 | # | Özellik | Durum |
 |---|---|---|
-| 1 | Stil seçimi (Satılık/Lifestyle/Hero/Stüdyo) | worker STYLE_PROMPTS var; UI seçici + wiring → BU GECE |
-| 2 | Otomatik prompt geliştirme + gelişmiş mod | worker detaylı final prompt üretiyor; gelişmiş mod düzenleme → kısmi |
+| 1 | Stil seçimi (Satılık/Lifestyle/Hero/Stüdyo) | ✅ **CANLI + test edildi** (UI seçici + worker STYLE_PROMPTS) |
+| 2 | Otomatik prompt geliştirme + gelişmiş mod | worker detaylı final prompt üretiyor; gelişmiş mod (PromptGeneratorButton) var → kısmi |
 | 3 | Ana model Nano Banana Pro | ✅ CANLI |
-| 4 | Çoklu referans (ürün/model/sahne) | inputUrls çoklu var; ayrı roller → BU GECE |
-| 5 | Otomatik arka plan kaldırma | Gemini native değil; kütüphane/servis gerekebilir → değerlendiriliyor |
-| 6 | Arka plan değiştirme (beyaz/stüdyo/ev/dış/özel) | prompt-tabanlı → BU GECE |
-| 7 | Ürün koruma (logo+yazı) | ✅ PRODUCT_LOCK CANLI (kapsam doğrulanacak) |
+| 4 | Çoklu referans (ürün/model/sahne) | ⚠️ **NEEDS-MORE**: nanoBanana tek görsel alıyor; ürün+model+sahne çoklu-görsel üretimi için generateProductPose'un çok-görsel desteğine ihtiyaç var (model rolü mannequin/set akışıyla örtüşüyor). Riskli/yarım bırakılmadı. |
+| 5 | Otomatik arka plan kaldırma | 🚫 ENGELLENDİ: remove.bg anahtarı / self-host rembg gerekli |
+| 6 | Arka plan değiştirme (beyaz/stüdyo/ev/dış/özel) | ✅ **CANLI + test edildi** (UI seçici + worker background clause) |
+| 7 | Ürün koruma (logo+yazı) | ✅ PRODUCT_LOCK CANLI (logo+yazı kapsamı prompt'ta açık) |
 | 8 | Işık/gölge | ✅ GROUNDING CANLI |
-| 9 | Taslak/yüksek kalite iki kademe | quality 1k/2k/4k var; draft tier → BU GECE |
-| 10 | Oranlar (1:1,4:5,3:4,9:16,16:9) | worker aspect mantığı var; UI preset → BU GECE |
-| 11 | Dışa aktarma (Trendyol/IG/Story/Banner + zip) | YENİ → BU GECE |
-| 12 | Kredi ön gösterimi | CREDIT_COSTS var; canlı hesap UI → BU GECE |
+| 9 | Taslak/yüksek kalite iki kademe | ✅ **CANLI + test edildi** (draft 0.5× düşük çöz. 540×540, kredi 0.05) |
+| 10 | Oranlar (1:1,4:5,3:4,9:16,16:9) | ✅ **CANLI + test edildi** (FormatSelector/IMAGE_FORMATS; kare doğrulandı) |
+| 11 | Dışa aktarma (Trendyol/IG/Story/Banner + zip) | ✅ **CANLI + test edildi** (/api/export → zip 5 boyut, ürün kırpılmıyor) |
+| 12 | Kredi ön gösterimi | ✅ **CANLI + test edildi** (UI maliyet + kredi doğru düşüyor) |
 | 13 | Inpaint (maske) | Gemini'de maske yok → harici (FLUX) anahtar gerekir |
 | 14 | Sürüm geçmişi | Generation kayıtları + parentGenerationId var → genişletme |
 | 15 | Varyasyon (4 alternatif) | YENİ → planlı |
