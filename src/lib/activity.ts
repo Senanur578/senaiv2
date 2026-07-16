@@ -6,7 +6,7 @@ interface LogActivityParams {
   action: string;
   entity?: string | null;
   entityId?: string | null;
-  details?: unknown;
+  details?: any;
   request?: Request;
 }
 
@@ -35,7 +35,7 @@ export async function logActivity(params: LogActivityParams): Promise<void> {
         details: details !== undefined ? details : undefined,
         ipAddress,
         userAgent,
-      },
+      } as any,
     });
   }
   catch (error) {

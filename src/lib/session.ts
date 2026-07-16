@@ -75,7 +75,7 @@ export async function createSession(params: CreateSessionParams): Promise<void> 
         os,
         isActive: true,
         expiresAt,
-      },
+      } as any,
     });
   }
   catch (error) {

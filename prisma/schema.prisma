@@ -7,37 +7,59 @@ datasource db {
 }
 
 model User {
-  id             String   @id @default(cuid())
-  email          String   @unique
+  id             String              @id @default(cuid())
+  email          String              @unique
   name           String?
   passwordHash   String
-  credits        Float    @default(0)
-  pendingCredits Float    @default(0)
-  plan           String   @default("free")
-  createdAt      DateTime @default(now())
-  generations    Generation[]
+  credits        Float               @default(0)
+  pendingCredits Float               @default(0)
+  plan           String              @default("free")
+  role           UserRole            @default(USER)
+  isActive       Boolean             @default(true)
+  phone          String?
+  company        String?
+  taxId          String?
+  address        String?
+  city           String?
+  avatarUrl      String?
+  emailVerified  Boolean             @default(false)
+  lastLoginAt    DateTime?
+  lastLoginIp    String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime
+  ActivityLog    ActivityLog[]
   transactions   CreditTransaction[]
+  Download       Download[]
+  generations    Generation[]
+  Notification   Notification[]
+  Payment        Payment[]
+  Subscription   Subscription?
+  UserSession    UserSession[]
 }
 
 model Generation {
-  id          String    @id @default(cuid())
-  userId      String
-  user        User      @relation(fields: [userId], references: [id])
-  jobId       String    @unique
-  type        String
-  status      String    @default("pending")
-  creditCost  Float
-  productName String?
-  prompt      String?
-  negPrompt   String?
-  quality     String    @default("1k")
-  inputUrls   String[]
-  outputUrls  String[]
-  mannequinId         String?
-  errorMsg            String?
-  parentGenerationId  String?
-  createdAt           DateTime  @default(now())
-  completedAt         DateTime?
+  id                 String     @id @default(cuid())
+  userId             String
+  jobId              String     @unique
+  type               String
+  status             String     @default("pending")
+  creditCost         Float
+  productName        String?
+  prompt             String?
+  negPrompt          String?
+  quality            String     @default("1k")
+  inputUrls          String[]
+  outputUrls         String[]
+  mannequinId        String?
+  errorMsg           String?
+  parentGenerationId String?
+  previewPath        String?
+  finalPath          String?
+  model              String?
+  createdAt          DateTime   @default(now())
+  completedAt        DateTime?
+  Download           Download[]
+  user               User       @relation(fields: [userId], references: [id])
 }
 
 model Mannequin {
@@ -67,9 +89,170 @@ model Mannequin {
 model CreditTransaction {
   id        String   @id @default(cuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id])
   amount    Float
   type      String
   reference String?
   createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model ActivityLog {
+  id        String   @id
+  userId    String?
+  action    String
+  entity    String?
+  entityId  String?
+  details   Json?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  User      User?    @relation(fields: [userId], references: [id])
+
+  @@index([action, createdAt])
+  @@index([entity, entityId])
+  @@index([userId, createdAt])
+}
+
+model ContactMessage {
+  id        String    @id
+  name      String
+  email     String
+  subject   String?
+  message   String
+  status    String    @default("new")
+  repliedBy String?
+  repliedAt DateTime?
+  ipAddress String?
+  createdAt DateTime  @default(now())
+
+  @@index([email])
+  @@index([status, createdAt])
+}
+
+model Download {
+  id           String     @id
+  userId       String
+  generationId String
+  quality      String
+  cost         Float      @default(0)
+  ipAddress    String?
+  createdAt    DateTime   @default(now())
+  Generation   Generation @relation(fields: [generationId], references: [id])
+  User         User       @relation(fields: [userId], references: [id])
+}
+
+model EmailLog {
+  id        String    @id
+  toEmail   String
+  toName    String?
+  subject   String
+  template  String
+  status    String    @default("queued")
+  provider  String?
+  messageId String?
+  errorMsg  String?
+  metadata  Json?
+  createdAt DateTime  @default(now())
+  sentAt    DateTime?
+
+  @@index([template, status])
+  @@index([toEmail, createdAt])
+}
+
+model Invoice {
+  id            String   @id
+  paymentId     String   @unique
+  invoiceNumber String   @unique
+  buyerName     String
+  buyerEmail    String
+  buyerAddress  String?
+  buyerTaxId    String?
+  buyerCompany  String?
+  amount        Float
+  tax           Float    @default(0)
+  totalAmount   Float
+  currency      String   @default("TRY")
+  status        String   @default("issued")
+  pdfUrl        String?
+  createdAt     DateTime @default(now())
+  Payment       Payment  @relation(fields: [paymentId], references: [id])
+
+  @@index([buyerEmail])
+  @@index([invoiceNumber])
+}
+
+model Notification {
+  id        String    @id
+  userId    String
+  type      String
+  title     String
+  message   String
+  data      Json?
+  isRead    Boolean   @default(false)
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  User      User      @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([userId, isRead])
+}
+
+model Payment {
+  id               String    @id
+  userId           String
+  amount           Float
+  currency         String    @default("TRY")
+  status           String    @default("pending")
+  method           String?
+  provider         String?
+  providerTxId     String?
+  creditsPurchased Float     @default(0)
+  plan             String?
+  description      String?
+  metadata         Json?
+  createdAt        DateTime  @default(now())
+  completedAt      DateTime?
+  Invoice          Invoice?
+  User             User      @relation(fields: [userId], references: [id])
+
+  @@index([status])
+  @@index([userId, createdAt])
+}
+
+model Subscription {
+  id        String    @id
+  userId    String    @unique
+  plan      String    @default("FREE")
+  status    String    @default("ACTIVE")
+  startedAt DateTime  @default(now())
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime
+  User      User      @relation(fields: [userId], references: [id])
+}
+
+model UserSession {
+  id         String   @id
+  userId     String
+  token      String   @unique
+  ipAddress  String?
+  userAgent  String?
+  device     String?
+  browser    String?
+  os         String?
+  city       String?
+  country    String?
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+  lastUsedAt DateTime @default(now())
+  User       User     @relation(fields: [userId], references: [id])
+
+  @@index([token])
+  @@index([userId, isActive])
+}
+
+enum UserRole {
+  USER
+  ADMIN
 }

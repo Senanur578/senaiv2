@@ -60,7 +60,7 @@ export async function processQuickSet(job: any) {
     + 'Cast a soft, physically plausible contact shadow where the product meets the surface, plus subtle '
     + 'ambient occlusion. Ground the product in the scene with correct perspective and, where the surface is '
     + 'reflective, a faint reflection. The product must NOT look pasted, cut out, or floating.'
-  const STYLE_PROMPTS = {
+  const STYLE_PROMPTS: Record<string, string> = {
     marketplace: 'Product photography for an e-commerce marketplace listing. Clean seamless background, professional studio lighting from the upper left, sharp focus on product details, natural fabric texture, photorealistic commercial quality.',
     lifestyle: 'Lifestyle product photography. Natural setting with warm ambient light, realistic environment showing the product in use, editorial magazine quality, cinematic depth of field, photorealistic.',
     hero: 'Hero shot for a premium campaign. Dramatic lighting with strong contrast, luxurious high-end fashion editorial style, cinematic composition, rich colour grading, magazine cover quality, ultra photorealistic.',
@@ -68,7 +68,7 @@ export async function processQuickSet(job: any) {
   }
   const styleType = (job.data.styleType && STYLE_PROMPTS[job.data.styleType]) ? job.data.styleType : 'marketplace'
   const stylePrompt = STYLE_PROMPTS[styleType]
-  const RATIOS = [['1:1', 1], ['2:3', 2 / 3], ['3:2', 3 / 2], ['3:4', 3 / 4], ['4:3', 4 / 3], ['4:5', 4 / 5], ['5:4', 5 / 4], ['9:16', 9 / 16], ['16:9', 16 / 9], ['21:9', 21 / 9]]
+  const RATIOS: [string, number][] = [['1:1', 1], ['2:3', 2 / 3], ['3:2', 3 / 2], ['3:4', 3 / 4], ['4:3', 4 / 3], ['4:5', 4 / 5], ['5:4', 5 / 4], ['9:16', 9 / 16], ['16:9', 16 / 9], ['21:9', 21 / 9]]
   const wantedRatio = targetWidth / targetHeight
   const geminiAspect = RATIOS.reduce((best, cur) => Math.abs(cur[1] - wantedRatio) < Math.abs(best[1] - wantedRatio) ? cur : best)[0]
   const geminiImageSize = quality === '4k' ? '4K' : quality === '2k' ? '2K' : '1K'
@@ -110,7 +110,7 @@ export async function processQuickSet(job: any) {
   // The web app bakes an aspect-ratio phrase into the prompt (e.g. "9:16 dikey oran") that can
   // disagree with the ratio we actually request from Gemini. Realign it with geminiAspect so the
   // model is not given two conflicting targets.
-  const alignAspect = (t) => typeof t === 'string' ? t.replace(/\b\d{1,2}:\d{1,2}\b/g, geminiAspect) : t
+  const alignAspect = (t: any) => typeof t === 'string' ? t.replace(/\b\d{1,2}:\d{1,2}\b/g, geminiAspect) : t
   const alignedCustomPrompt = alignAspect(customPrompt)
   if (customPrompt && alignedCustomPrompt !== customPrompt) {
     wlog(`Prompt aspect realigned to ${geminiAspect}`)
@@ -167,7 +167,7 @@ Avoid: ${finalNegative}`
     return
   }
   try {
-    const renderJpeg = (jpegOpts) => sharp(outputBuf)
+    const renderJpeg = (jpegOpts: any) => sharp(outputBuf!)
       .resize(targetWidth, targetHeight, { fit: 'cover', position: 'centre', withoutEnlargement: false, kernel: 'lanczos3' })
       .sharpen({ sigma: 0.8 })
       .jpeg(jpegOpts)

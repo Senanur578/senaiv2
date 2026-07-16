@@ -21,7 +21,7 @@ export function getStorage(): StorageAdapter {
     const { LocalStorageAdapter } = require('./local');
     _instance = new LocalStorageAdapter();
   }
-  return _instance;
+  return _instance as StorageAdapter;
 }
 /**
  * Resolves a stored path to a frontend-usable URL.

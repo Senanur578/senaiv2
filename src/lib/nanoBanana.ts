@@ -145,6 +145,7 @@ export async function generateMannequinPose(params: {
   productImageBase64: string
   mannequinImageBase64?: string
   poseDescription: string
+  productLabel?: string
   mannequinPrompt: string
   backgroundClause: string
   realismSuffix?: string
@@ -178,7 +179,7 @@ export async function generateMannequinPose(params: {
 }
 
 export async function generateProductPose(params: {
-  productImageBase64: string
+  productImageBase64?: string
   posePrompt: string
   aspectRatio?: string
   imageSize?: string

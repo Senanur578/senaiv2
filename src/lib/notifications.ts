@@ -6,7 +6,7 @@ interface CreateNotificationParams {
   type: string;
   title: string;
   message: string;
-  data?: unknown;
+  data?: any;
 }
 
 /**
@@ -22,7 +22,7 @@ export async function createNotification(params: CreateNotificationParams): Prom
         title: params.title,
         message: params.message,
         data: params.data !== undefined ? params.data : undefined,
-      },
+      } as any,
     });
   }
   catch (error) {
