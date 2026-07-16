@@ -38,6 +38,14 @@ const GROUNDING = 'LIGHTING AND SHADOW: Light direction, colour temperature and 
   + 'Cast a soft, physically plausible contact shadow where the product meets the surface. '
   + 'The product must NOT look pasted, cut out, or floating.'
 
+// Stil (madde 2) — quickSet ile aynı sözlük. Her kareye eklenir; kare kompozisyonunu (ön/arka/detay) bozmaz.
+const STYLE_PROMPTS: Record<string, string> = {
+  marketplace: 'Style: clean e-commerce marketplace look, professional studio lighting, sharp product detail, photorealistic commercial quality.',
+  lifestyle: 'Style: lifestyle editorial look, warm natural ambient light, magazine quality, photorealistic.',
+  hero: 'Style: premium hero campaign look, dramatic lighting with rich contrast, high-end fashion editorial, ultra photorealistic.',
+  studio: 'Style: neutral studio catalog look, three-point lighting, professional retouching quality, photorealistic materials.',
+}
+
 // 8 kare tanımı. model:true → model üzeri (K6 referans üretir). modelRef:true → K6 çıktısını referans alır (aynı model).
 type Frame = { id: string; label: string; model?: boolean; modelRef?: boolean; prompt: (p: string) => string }
 const FRAMES: Frame[] = [
@@ -68,6 +76,13 @@ export async function processTrendyolSet(job: any) {
   // kayıtlı model yok, referans verildiğinde kazanır. K6→K7 aynı-model aktarımı ayrı değişkendir.
   const userModelRefBase64: string | undefined = job.data.modelRefBase64 || undefined
   const language = job.data.language ?? 'tr'
+  // Stil (madde 2) + gelişmiş mod ekstra talimat + rol sahne referansı (madde 4).
+  const styleClause: string = (job.data.styleType && STYLE_PROMPTS[job.data.styleType]) ? STYLE_PROMPTS[job.data.styleType]! : ''
+  const extraPrompt: string = typeof job.data.prompt === 'string' && job.data.prompt.trim() ? job.data.prompt.trim() : ''
+  const sceneRefBase64: string | undefined = job.data.sceneRefBase64 || undefined
+  // Tek-kare yeniden üretimde çıktı, orijinal setin klasörüne yazılır (storageJobId) → set tutarlı kalır,
+  // /api/export doğru paketi verir. Yoksa kendi jobId klasörü kullanılır.
+  const storageJobId: string = job.data.storageJobId || jobId
   // Trendyol standardı 1200x1800 (2:3). Kullanıcı override edebilir.
   const targetWidth = job.data.width && job.data.width > 0 ? job.data.width : 1200
   const targetHeight = job.data.height && job.data.height > 0 ? job.data.height : 1800
@@ -102,22 +117,32 @@ export async function processTrendyolSet(job: any) {
       const roleClause = useUserModel
         ? `\nREFERENCE IMAGES: Image 1 = THE PRODUCT (locked, reproduce exactly). Image 2 = MODEL reference — use it ONLY for the model's appearance (face, hair, skin tone, body) and pose; take NO garment/product from it.`
         : ''
-      const fullPrompt = `${basePrompt}${roleClause}\n${GROUNDING}\n${PRODUCT_LOCK}`
+      // Sahne referansı (madde 4) yalnızca model kareleri için anlamlı (ortam/ışık); ürün karelerinde beyaz fon şart.
+      const sceneForFrame = frame.model ? sceneRefBase64 : undefined
+      const sceneClause = sceneForFrame
+        ? `\nSCENE reference (last image) = use ONLY for environment, lighting and mood; take NO product or garment from it.`
+        : ''
+      const styleLine = styleClause ? `\n${styleClause}` : ''
+      const extraLine = extraPrompt ? `\nAdditional art direction: ${extraPrompt}` : ''
+      const fullPrompt = `${basePrompt}${roleClause}${sceneClause}${styleLine}${extraLine}\n${GROUNDING}\n${PRODUCT_LOCK}`
       // K7 aynı modeli korumak için K6 çıktısını referans alır; diğerleri ürün referansı.
       const refImage = frame.modelRef && modelRefBase64 ? modelRefBase64 : productBase64
       const raw = await generateProductPose({
         productImageBase64: refImage,
         modelRefBase64: useUserModel ? userModelRefBase64 : undefined,
+        sceneRefBase64: sceneForFrame,
         posePrompt: fullPrompt,
         aspectRatio: geminiAspect,
         imageSize: '1K',
       })
       if (!raw) { wlog(`  ${frame.id}: görsel üretilemedi, atlanıyor`); continue }
       const rendered = await renderFix5(raw, targetWidth, targetHeight, jpegQuality)
-      const storagePath = `${userId}/${jobId}/${frame.id}.jpg`
+      const storagePath = `${userId}/${storageJobId}/${frame.id}.jpg`
       await getStorage().uploadFinal(storagePath, rendered)
       outputUrls.push(storagePath)
       produced++
+      // Kare kare ilerleme: her başarılı kareden sonra outputUrls'i güncelle (status poll canlı gösterir).
+      await markGeneration(jobId, { status: 'processing', outputUrls: [...outputUrls] }).catch(() => { })
       // K6 (model ön) çıktısını K7 için sakla (aynı model).
       if (frame.model) modelRefBase64 = rendered.toString('base64')
       wlog(`  ${frame.id} (${frame.label}) tamam — ${Math.round(rendered.length / 1024)} KB`)

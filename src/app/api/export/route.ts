@@ -19,10 +19,12 @@ export async function POST(request: NextRequest) {
   const user = await getServerSession(request)
   if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
   try {
-    const { generationId, jobId, formats } = await request.json() as {
+    const { generationId, jobId, formats, raw } = await request.json() as {
       generationId?: string
       jobId?: string
       formats?: string[]
+      // raw:true → kareleri boyutlandırmadan, orijinal adıyla (01-ana.jpg…08-ghost.jpg) sıralı paketle (Trendyol seti).
+      raw?: boolean
     }
 
     const gen = generationId
@@ -31,27 +33,50 @@ export async function POST(request: NextRequest) {
     if (!gen || gen.userId !== user.id) return Response.json({ error: 'Görsel bulunamadı' }, { status: 404 })
     if (!gen.outputUrls || gen.outputUrls.length === 0) return Response.json({ error: 'Çıktı görseli yok' }, { status: 400 })
 
-    const presetIds = (formats && formats.length ? formats : Object.keys(EXPORT_PRESETS)).filter((f) => EXPORT_PRESETS[f])
-    if (presetIds.length === 0) return Response.json({ error: 'Geçerli format seçilmedi' }, { status: 400 })
-
     const zip = new JSZip()
     const storage = getStorage()
-    for (let gi = 0; gi < gen.outputUrls.length; gi++) {
-      const storagePath = gen.outputUrls[gi]
-      let src: Buffer
-      try {
-        src = await storage.downloadObject(storagePath)
-      } catch {
-        continue // erişilemeyen kareyi atla
+
+    if (raw) {
+      // Trendyol paketi: kareleri orijinal adıyla, boyutlandırmadan, sıralı ekle.
+      const sorted = [...gen.outputUrls].sort((a, b) => {
+        const an = a.split('/').pop() || a
+        const bn = b.split('/').pop() || b
+        return an.localeCompare(bn)
+      })
+      let added = 0
+      for (const storagePath of sorted) {
+        let src: Buffer
+        try {
+          src = await storage.downloadObject(storagePath)
+        } catch {
+          continue
+        }
+        const baseName = storagePath.split('/').pop() || `kare-${added + 1}.jpg`
+        zip.file(baseName, src)
+        added++
       }
-      const baseName = storagePath.split('/').pop()?.replace(/\.[a-z]+$/i, '') || `gorsel-${gi + 1}`
-      for (const pid of presetIds) {
-        const p = EXPORT_PRESETS[pid]!
-        const out = await sharp(src)
-          .resize(p.w, p.h, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 1 } })
-          .jpeg({ quality: 92, chromaSubsampling: '4:4:4' })
-          .toBuffer()
-        zip.file(`${p.label}/${baseName}-${p.w}x${p.h}.jpg`, out)
+      if (added === 0) return Response.json({ error: 'Paketlenecek kare bulunamadı' }, { status: 400 })
+    } else {
+      const presetIds = (formats && formats.length ? formats : Object.keys(EXPORT_PRESETS)).filter((f) => EXPORT_PRESETS[f])
+      if (presetIds.length === 0) return Response.json({ error: 'Geçerli format seçilmedi' }, { status: 400 })
+
+      for (let gi = 0; gi < gen.outputUrls.length; gi++) {
+        const storagePath = gen.outputUrls[gi]
+        let src: Buffer
+        try {
+          src = await storage.downloadObject(storagePath)
+        } catch {
+          continue // erişilemeyen kareyi atla
+        }
+        const baseName = storagePath.split('/').pop()?.replace(/\.[a-z]+$/i, '') || `gorsel-${gi + 1}`
+        for (const pid of presetIds) {
+          const p = EXPORT_PRESETS[pid]!
+          const out = await sharp(src)
+            .resize(p.w, p.h, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 1 } })
+            .jpeg({ quality: 92, chromaSubsampling: '4:4:4' })
+            .toBuffer()
+          zip.file(`${p.label}/${baseName}-${p.w}x${p.h}.jpg`, out)
+        }
       }
     }
 

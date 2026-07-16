@@ -47,6 +47,7 @@ export async function POST(request: NextRequest) {
       styleType?: string
       background?: string
       selectedFrames?: string[]
+      storageJobId?: string
       sourceImageUrl?: string
       revisionPrompt?: string
       sourceGenerationId?: string
@@ -71,6 +72,7 @@ export async function POST(request: NextRequest) {
       styleType,
       background,
       selectedFrames,
+      storageJobId,
       sourceImageUrl,
       revisionPrompt,
       sourceGenerationId,
@@ -239,6 +241,12 @@ export async function POST(request: NextRequest) {
         : quality === '2k'
         ? (CREDIT_COSTS.quick_set_2k ?? 0.3)
         : (CREDIT_COSTS.quick_set ?? 0.1)
+    } else if (type === 'trendyol_set') {
+      // Set kredisi seçilen kare sayısına oranlı (8 kare = 1.5). Tek-kare yeniden üretim ≈ 0.19.
+      const totalFrames = 8
+      const frameCount = Array.isArray(selectedFrames) && selectedFrames.length ? Math.min(selectedFrames.length, totalFrames) : totalFrames
+      const full = CREDIT_COSTS.trendyol_set ?? 1.5
+      creditCost = Math.max(0.05, Math.round((full * frameCount / totalFrames) * 100) / 100)
     } else {
       creditCost = CREDIT_COSTS[type] ?? 1.0
       if (quality === '2k') creditCost += CREDIT_COSTS.quality_2k ?? 0
@@ -310,6 +318,7 @@ export async function POST(request: NextRequest) {
       styleType,
       background,
       selectedFrames,
+      storageJobId,
     })
 
     return Response.json({ jobId })
