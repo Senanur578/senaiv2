@@ -8,3 +8,4 @@ dist-worker
 .DS_Store
 data
 npm-debug.log*
+*.tsbuildinfo

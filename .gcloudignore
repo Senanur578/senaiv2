@@ -8,3 +8,4 @@ dist-worker
 *.log
 .DS_Store
 data
+*.tsbuildinfo
