@@ -1,0 +1,37 @@
+# posemod-web — canonical kaynaktan Next.js web image'ı.
+# HAZIRLIK AMAÇLI: bu turda DEPLOY EDİLMEZ. Web tarafında 5 tsc hatası + STYLE-fix4/dl-proxy
+# yeniden yazımı bekliyor (ayrı iş kalemi). Worker deploy'u doğrulandıktan sonra ele alınacak.
+# Not: web tsc hataları için next.config'de typescript.ignoreBuildErrors gerekebilir (ayrı tur).
+
+FROM node:20-bookworm-slim AS deps
+WORKDIR /app
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+COPY package.json package-lock.json ./
+RUN npm ci
+
+FROM node:20-bookworm-slim AS builder
+WORKDIR /app
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+RUN npx prisma generate
+RUN npm run build
+
+FROM node:20-bookworm-slim AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=8080
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/* \
+  && groupadd --system --gid 1001 nodejs \
+  && useradd --system --uid 1001 --gid nodejs web
+COPY --from=builder /app/package.json /app/package-lock.json ./
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/.next ./.next
+COPY --from=builder /app/public ./public
+USER web
+EXPOSE 8080
+CMD ["npm", "run", "start"]

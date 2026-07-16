@@ -1,0 +1,37 @@
+# posemod-worker — canonical kaynaktan (senaiv2 / canonical-reconstruction) üretim image'ı.
+# Çalışma: `node dist-worker/worker/index.js` (tsc ile derlenmiş worker). Canlı fix5 ile işlevsel eşdeğer.
+# Base: node:20-bookworm-slim (glibc) — sharp prebuilt (libvips+mozjpeg) ve Prisma engine uyumu için.
+
+FROM node:20-bookworm-slim AS deps
+WORKDIR /app
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+COPY package.json package-lock.json ./
+RUN npm ci
+
+FROM node:20-bookworm-slim AS builder
+WORKDIR /app
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+# Prisma client'ı üret, sonra worker'ı derle (tsc → dist-worker, tsc-alias @/ → relatif)
+RUN npx prisma generate
+RUN npx tsc -p tsconfig.worker.json && npx tsc-alias -p tsconfig.worker.json
+
+FROM node:20-bookworm-slim AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=8080
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/* \
+  && groupadd --system --gid 1001 nodejs \
+  && useradd --system --uid 1001 --gid nodejs worker
+# Üretilmiş Prisma client + sharp binary + tüm runtime bağımlılıkları builder'dan gelir.
+COPY --from=builder /app/package.json /app/package-lock.json ./
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/dist-worker ./dist-worker
+USER worker
+EXPOSE 8080
+CMD ["node", "dist-worker/worker/index.js"]

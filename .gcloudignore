@@ -1,0 +1,10 @@
+# Cloud Build kaynak yüklemesinde hariç tut (git sha ayrıca --substitutions ile geçilir)
+node_modules
+dist-worker
+.next
+.git
+.env
+.env.local
+*.log
+.DS_Store
+data

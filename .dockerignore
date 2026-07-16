@@ -1,0 +1,10 @@
+node_modules
+dist-worker
+.next
+.git
+.env
+.env.local
+*.log
+.DS_Store
+data
+npm-debug.log*

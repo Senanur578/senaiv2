@@ -1,0 +1,76 @@
+# posemod-worker üretim hattı: ön-kontrol gate'leri → image build → push.
+# Kullanım (tek komut, image tag = git sha):
+#   SHA=$(git rev-parse --short HEAD)
+#   gcloud builds submit --project marjinx-sena --region us-central1 \
+#     --config cloudbuild.worker.yaml --substitutions=_SHA=$SHA
+# Gate'lerden biri fail ederse image ÜRETİLMEZ (DUR).
+
+substitutions:
+  _SHA: 'dev'
+  _REPO: 'us-central1-docker.pkg.dev/marjinx-sena/posemod'
+
+steps:
+  # 1) Bağımlılıklar
+  - id: install
+    name: 'node:20-bookworm-slim'
+    entrypoint: bash
+    args:
+      - '-c'
+      - 'apt-get update -y >/dev/null && apt-get install -y --no-install-recommends openssl >/dev/null && npm ci'
+
+  # 2) Prisma client üret (typecheck ve drift için gerekli)
+  - id: prisma-generate
+    name: 'node:20-bookworm-slim'
+    entrypoint: bash
+    args:
+      - '-c'
+      - 'apt-get update -y >/dev/null && apt-get install -y --no-install-recommends openssl >/dev/null && npx prisma generate'
+
+  # 3) GATE: tsc derleme hatasız (worker + lib)
+  - id: typecheck
+    name: 'node:20-bookworm-slim'
+    entrypoint: bash
+    args:
+      - '-c'
+      - 'npx tsc -p tsconfig.worker.json --noEmit && echo "tsc temiz (worker+lib)"'
+
+  # 4) GATE: Prisma şema ↔ canlı DB drift kontrolü (drift varsa DUR)
+  - id: prisma-drift
+    name: 'node:20-bookworm-slim'
+    entrypoint: bash
+    secretEnv: ['DATABASE_URL']
+    args:
+      - '-c'
+      - |
+        apt-get update -y >/dev/null && apt-get install -y --no-install-recommends openssl >/dev/null
+        npx prisma db pull --print --url="$$DATABASE_URL" > /tmp/live.prisma 2>/dev/null
+        if [ ! -s /tmp/live.prisma ]; then echo "db pull basarisiz — DB erisimi yok"; exit 1; fi
+        sig() { grep -E '^(model |enum |  [a-zA-Z])' "$$1" | sed -E 's/[[:space:]]+/ /g' | sort; }
+        if ! diff <(sig prisma/schema.prisma) <(sig /tmp/live.prisma) > /tmp/drift.txt; then
+          echo "PRISMA DRIFT — sema DB ile uyumsuz, DURULDU:"; cat /tmp/drift.txt; exit 1
+        fi
+        echo "prisma drift YOK — sema DB ile uyumlu"
+
+  # 5) Image build (tag = git sha)
+  - id: build
+    name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-f', 'Dockerfile.worker', '-t', '${_REPO}/posemod-worker:${_SHA}', '.']
+
+  # 6) Push
+  - id: push
+    name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '${_REPO}/posemod-worker:${_SHA}']
+
+images:
+  - '${_REPO}/posemod-worker:${_SHA}'
+
+availableSecrets:
+  secretManager:
+    - versionName: projects/marjinx-sena/secrets/posemod-database-url/versions/latest
+      env: DATABASE_URL
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: 'E2_HIGHCPU_8'
+
+timeout: '1800s'
