@@ -45,7 +45,7 @@ steps:
         apt-get update -y >/dev/null && apt-get install -y --no-install-recommends openssl >/dev/null
         npx prisma db pull --print --url="$$DATABASE_URL" > /tmp/live.prisma 2>/dev/null
         if [ ! -s /tmp/live.prisma ]; then echo "db pull basarisiz — DB erisimi yok"; exit 1; fi
-        sig() { grep -E '^(model |enum |  [a-zA-Z])' "$$1" | sed -E 's/ @.*//; s/[[:space:]]+/ /g' | sort; }
+        sig() { grep -E '^(model |enum |  [a-zA-Z])' "$$1" | sed -E 's/[[:space:]]+/ /g; s/ @.*//' | sort; }
         if ! diff <(sig prisma/schema.prisma) <(sig /tmp/live.prisma) > /tmp/drift.txt; then
           echo "PRISMA DRIFT — sema DB ile uyumsuz, DURULDU:"; cat /tmp/drift.txt; exit 1
         fi
