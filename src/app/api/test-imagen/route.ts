@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { getServerSession } from '@/lib/auth'
 import { generateImages } from '@/lib/imagen'
-import { saveImage } from '@/lib/storage'
+import { getStorage } from '@/lib/storage'
 
 export async function POST(request: NextRequest) {
   const user = await getServerSession(request)
@@ -18,7 +18,8 @@ export async function POST(request: NextRequest) {
     })
 
     const jobId = `test-${crypto.randomUUID()}`
-    const url = await saveImage(buffers[0], jobId, 1)
+    const url = `${user.id}/${jobId}/test-1.jpg`
+    await getStorage().uploadFinal(url, buffers[0])
 
     return Response.json({
       success: true,

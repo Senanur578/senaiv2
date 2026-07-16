@@ -1,6 +1,4 @@
 import { NextRequest } from 'next/server'
-import { promises as fs } from 'fs'
-import path from 'path'
 import { getServerSession } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { CREDIT_COSTS, reserveCredits } from '@/lib/credits'
@@ -9,14 +7,13 @@ import { isDatabaseUnavailable } from '@/lib/database'
 import { createDevGeneration, getDevMannequins } from '@/lib/devStore'
 import { getErrorStatus, getPublicErrorMessage } from '@/lib/serverError'
 
-async function writeDataUriToDisk(jobId: string, dataUri: string, filename: string): Promise<string | null> {
-  const match = dataUri.match(/^data:([^;]+);base64,(.+)$/)
-  if (!match) return null
-  const dir = path.join(process.cwd(), 'public', 'generations', jobId)
-  await fs.mkdir(dir, { recursive: true })
-  const filePath = path.join(dir, filename)
-  await fs.writeFile(filePath, Buffer.from(match[2], 'base64'))
-  return filePath
+// Referans görselleri artık DİSKE YAZILMIYOR. Cloud Tasks payload'una base64 olarak
+// gömülüyor (worker referenceImagesBase64 / productImageBase64 bekliyor). Serverless'te
+// public/ altına yazmak kalıcı değildi; base64-in-payload fix5 worker ile uyumlu.
+function stripDataUri(dataUri: string | null | undefined): string | null {
+  if (!dataUri) return null
+  const m = dataUri.match(/^data:([^;]+);base64,(.+)$/)
+  return m ? m[2] : dataUri
 }
 
 export async function POST(request: NextRequest) {
@@ -38,7 +35,7 @@ export async function POST(request: NextRequest) {
       height?: number
       aspectRatio?: string
       language?: string
-      // revision-specific
+      styleType?: string
       sourceImageUrl?: string
       revisionPrompt?: string
       sourceGenerationId?: string
@@ -58,6 +55,7 @@ export async function POST(request: NextRequest) {
       height,
       aspectRatio,
       language = 'tr',
+      styleType,
       sourceImageUrl,
       revisionPrompt,
       sourceGenerationId,
@@ -96,19 +94,6 @@ export async function POST(request: NextRequest) {
 
       const jobId = crypto.randomUUID()
 
-      const productFilePath = await writeDataUriToDisk(jobId, productImageBase64, 'product-1.jpg')
-      const backgroundFilePath = backgroundImageBase64
-        ? await writeDataUriToDisk(jobId, backgroundImageBase64, 'background.jpg')
-        : null
-      const mannequinReferenceFilePath =
-        mannequin.referencePhotoUrl && mannequin.referencePhotoUrl.startsWith('data:')
-          ? await writeDataUriToDisk(jobId, mannequin.referencePhotoUrl, 'mannequin-ref.jpg')
-          : null
-
-      const savedInputUrls: string[] = []
-      if (productFilePath) savedInputUrls.push(`/generations/${jobId}/product-1.jpg`)
-      if (backgroundFilePath) savedInputUrls.push(`/generations/${jobId}/background.jpg`)
-
       const generationData = {
         userId: user.id,
         jobId,
@@ -117,7 +102,7 @@ export async function POST(request: NextRequest) {
         productName,
         prompt: mannequin.prompt,
         quality,
-        inputUrls: savedInputUrls,
+        inputUrls: [],
         mannequinId,
         outputUrls: [],
         status: 'pending',
@@ -131,7 +116,7 @@ export async function POST(request: NextRequest) {
         await prisma.generation.create({ data: prismaData })
       } catch (error) {
         if (isDatabaseUnavailable(error)) {
-          await createDevGeneration(generationData)
+          await createDevGeneration(generationData as any)
         } else {
           throw error
         }
@@ -146,10 +131,10 @@ export async function POST(request: NextRequest) {
         mannequinPrompt: mannequin.prompt,
         poseData: mannequin.poseData,
         selectedPoses,
-        productFilePath,
-        backgroundFilePath,
-        mannequinReferenceFilePath,
-        hasBackground: Boolean(backgroundFilePath),
+        productImageBase64: stripDataUri(productImageBase64),
+        backgroundImageBase64: stripDataUri(backgroundImageBase64),
+        mannequinReferenceImageBase64: stripDataUri(mannequin.referencePhotoUrl),
+        hasBackground: Boolean(backgroundImageBase64),
         creditCost,
         language,
       })
@@ -158,8 +143,20 @@ export async function POST(request: NextRequest) {
     }
 
     if (type === 'quick_set_revision') {
-      if (!sourceImageUrl) return Response.json({ error: 'Kaynak görsel gerekli' }, { status: 400 })
       if (!revisionPrompt) return Response.json({ error: 'Revize açıklaması gerekli' }, { status: 400 })
+
+      // Worker kaynağı GCS'ten indirir → sourceStoragePath (kaynak üretimin outputUrls[0]).
+      let sourceStoragePath: string | null = null
+      if (sourceGenerationId) {
+        const src = await prisma.generation.findUnique({
+          where: { id: sourceGenerationId }, select: { outputUrls: true, userId: true },
+        }).catch(() => null)
+        if (src && src.userId === user.id && src.outputUrls?.[0]) sourceStoragePath = src.outputUrls[0]
+      }
+      if (!sourceStoragePath && sourceImageUrl && !sourceImageUrl.startsWith('data:')) {
+        sourceStoragePath = sourceImageUrl.replace(/^\/+/, '')
+      }
+      if (!sourceStoragePath) return Response.json({ error: 'Kaynak görsel bulunamadı' }, { status: 400 })
 
       let creditCost = CREDIT_COSTS.quick_set_revision ?? 0.1
       if (quality === '2k') creditCost = CREDIT_COSTS.quick_set_revision_2k ?? 0.3
@@ -180,7 +177,7 @@ export async function POST(request: NextRequest) {
         productName,
         prompt: revisionPrompt,
         quality,
-        inputUrls: [sourceImageUrl],
+        inputUrls: [sourceStoragePath],
         mannequinId: null,
         outputUrls: [],
         status: 'pending',
@@ -194,7 +191,7 @@ export async function POST(request: NextRequest) {
         await prisma.generation.create({ data: prismaData })
       } catch (error) {
         if (isDatabaseUnavailable(error)) {
-          await createDevGeneration(generationData)
+          await createDevGeneration(generationData as any)
         } else {
           throw error
         }
@@ -206,7 +203,7 @@ export async function POST(request: NextRequest) {
         productName,
         quality,
         revisionPrompt,
-        sourceImageUrl,
+        sourceStoragePath,
         parentGenerationId: sourceGenerationId ?? null,
         creditCost,
         width: width ?? null,
@@ -240,25 +237,11 @@ export async function POST(request: NextRequest) {
 
     const jobId = crypto.randomUUID()
 
-    const referenceFilePaths: string[] = []
-    const savedInputUrls: string[] = []
-
-    if (inputUrls.length > 0) {
-      const dir = path.join(process.cwd(), 'public', 'generations', jobId)
-      await fs.mkdir(dir, { recursive: true })
-
-      for (let i = 0; i < inputUrls.length; i++) {
-        const dataUri = inputUrls[i]
-        if (!dataUri) continue
-        const match = dataUri.match(/^data:([^;]+);base64,(.+)$/)
-        if (!match) continue
-        const ext = match[1].split('/')[1]?.replace(/\+.*/, '') || 'jpg'
-        const filename = `input-${i + 1}.${ext}`
-        const filePath = path.join(dir, filename)
-        await fs.writeFile(filePath, Buffer.from(match[2], 'base64'))
-        referenceFilePaths.push(filePath)
-        savedInputUrls.push(`/generations/${jobId}/${filename}`)
-      }
+    // Referans görselleri base64 olarak (mime öneki soyulmuş) payload'a koy.
+    const referenceImagesBase64: string[] = []
+    for (const dataUri of inputUrls) {
+      const b64 = stripDataUri(dataUri)
+      if (b64) referenceImagesBase64.push(b64)
     }
 
     const generationData = {
@@ -269,7 +252,7 @@ export async function POST(request: NextRequest) {
       productName,
       prompt: prompt ?? null,
       quality,
-      inputUrls: savedInputUrls,
+      inputUrls: [],
       mannequinId: mannequinId ?? null,
       outputUrls: [],
       status: 'pending',
@@ -283,7 +266,7 @@ export async function POST(request: NextRequest) {
       await prisma.generation.create({ data: prismaData })
     } catch (error) {
       if (isDatabaseUnavailable(error)) {
-        await createDevGeneration(generationData)
+        await createDevGeneration(generationData as any)
       } else {
         throw error
       }
@@ -296,12 +279,13 @@ export async function POST(request: NextRequest) {
       quality,
       mannequinId,
       prompt,
-      referenceFilePaths,
+      referenceImagesBase64,
       creditCost,
       width: width ?? null,
       height: height ?? null,
       aspectRatio: aspectRatio ?? null,
       language,
+      styleType,
     })
 
     return Response.json({ jobId })

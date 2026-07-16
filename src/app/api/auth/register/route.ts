@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
     const user = await (async () => {
       try {
         return await prisma.user.create({
-          data: { name, email: normEmail, passwordHash, credits: 0, lastLoginIp: ip },
+          data: { name, email: normEmail, passwordHash, credits: 0, lastLoginIp: ip } as any,
         })
       } catch (error) {
         if (isDatabaseUnavailable(error)) {
