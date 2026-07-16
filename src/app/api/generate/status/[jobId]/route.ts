@@ -3,6 +3,7 @@ import { getServerSession } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { isDatabaseUnavailable } from '@/lib/database'
 import { getDevGenerationByJobId } from '@/lib/devStore'
+import { resolveOutputUrl } from '@/lib/storage'
 
 export async function GET(
   request: NextRequest,
@@ -28,9 +29,14 @@ export async function GET(
     return Response.json({ error: 'Not found' }, { status: 404 })
   }
 
+  // Ham GCS storage path'lerini kullanıcıya imzalı (indirilebilir) URL olarak döndür.
+  const signed = await Promise.all(
+    (generation.outputUrls || []).map((p) => resolveOutputUrl(p).catch(() => null))
+  )
+
   return Response.json({
     status: generation.status,
-    outputUrls: generation.outputUrls,
+    outputUrls: signed.filter((u): u is string => Boolean(u)),
     errorMsg: generation.errorMsg,
   })
 }

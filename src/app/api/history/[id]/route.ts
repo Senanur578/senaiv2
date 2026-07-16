@@ -1,10 +1,9 @@
 import { NextRequest } from 'next/server'
-import { promises as fs } from 'fs'
-import path from 'path'
 import { getServerSession } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { isDatabaseUnavailable } from '@/lib/database'
 import { getErrorStatus, getPublicErrorMessage } from '@/lib/serverError'
+import { getStorage } from '@/lib/storage'
 
 export async function DELETE(
   request: NextRequest,
@@ -19,23 +18,12 @@ export async function DELETE(
     if (!generation) return Response.json({ error: 'Not found' }, { status: 404 })
     if (generation.userId !== user.id) return Response.json({ error: 'Forbidden' }, { status: 403 })
 
-    // Delete output files from disk
-    for (const url of generation.outputUrls) {
+    // Üretilen görselleri GCS'ten sil (artık diskte tutulmuyor).
+    for (const storagePath of generation.outputUrls || []) {
       try {
-        const filePath = path.join(process.cwd(), 'public', url)
-        await fs.unlink(filePath)
+        await getStorage().deleteFile(storagePath)
       } catch {
-        // Ignore missing files
-      }
-    }
-
-    // Try to remove the job directory entirely
-    if (generation.jobId) {
-      try {
-        const dir = path.join(process.cwd(), 'public', 'generations', generation.jobId)
-        await fs.rm(dir, { recursive: true, force: true })
-      } catch {
-        // Ignore
+        // Eksik/erişilemeyen nesneleri yok say
       }
     }
 

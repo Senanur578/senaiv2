@@ -4,6 +4,12 @@ import { prisma } from '@/lib/prisma'
 import { isDatabaseUnavailable } from '@/lib/database'
 import { listDevGenerationsByUserId } from '@/lib/devStore'
 import { getErrorStatus, getPublicErrorMessage } from '@/lib/serverError'
+import { resolveOutputUrl } from '@/lib/storage'
+
+async function signOutputs<T extends { outputUrls: string[] }>(gen: T): Promise<T> {
+  const signed = await Promise.all((gen.outputUrls || []).map((p) => resolveOutputUrl(p).catch(() => null)))
+  return { ...gen, outputUrls: signed.filter((u): u is string => Boolean(u)) }
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -25,7 +31,8 @@ export async function GET(request: NextRequest) {
       take: limit,
     })
 
-    return Response.json({ generations })
+    const signed = await Promise.all(generations.map((g) => signOutputs(g)))
+    return Response.json({ generations: signed })
   } catch (error) {
     if (isDatabaseUnavailable(error)) {
       const user = await getServerSession(request)
