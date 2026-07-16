@@ -19,7 +19,7 @@ diğerleri tamamlanır, kısmi set döner.
 | 1 | Stil seçimi (Satılık/Lifestyle/Hero/Stüdyo) | ✅ **CANLI + test edildi** (UI seçici + worker STYLE_PROMPTS) |
 | 2 | Otomatik prompt geliştirme + gelişmiş mod | worker detaylı final prompt üretiyor; gelişmiş mod (PromptGeneratorButton) var → kısmi |
 | 3 | Ana model Nano Banana Pro | ✅ CANLI |
-| 4 | Çoklu referans (ürün/model/sahne) | ⚠️ **NEEDS-MORE**: nanoBanana tek görsel alıyor; ürün+model+sahne çoklu-görsel üretimi için generateProductPose'un çok-görsel desteğine ihtiyaç var (model rolü mannequin/set akışıyla örtüşüyor). Riskli/yarım bırakılmadı. |
+| 4 | Çoklu referans (ürün/model/sahne) | ✅ **CANLI + test edildi**: generateWithNanaBanana çoklu-görsele genişletildi (ürün→model→sahne sıralı); worker dinamik rol lejantı kurar; sahne ref ortamı yönetir; trendyol_set K6 kullanıcı model referansını kullanır. UI 3 rol-etiketli alan. 4/4 gerçek üretim (yalnız ürün / +model / +sahne / üçü): 1200×1800, 4:4:4 fix5, 4/4 benzersiz çıktı; worker logu `Roles: product=Y model=Y scene=Y` doğruladı. |
 | 5 | Otomatik arka plan kaldırma | 🚫 ENGELLENDİ: remove.bg anahtarı / self-host rembg gerekli |
 | 6 | Arka plan değiştirme (beyaz/stüdyo/ev/dış/özel) | ✅ **CANLI + test edildi** (UI seçici + worker background clause) |
 | 7 | Ürün koruma (logo+yazı) | ✅ PRODUCT_LOCK CANLI (logo+yazı kapsamı prompt'ta açık) |
@@ -52,6 +52,23 @@ diğerleri tamamlanır, kısmi set döner.
 - Değişmezler doğrulandı: **3** (Nano Banana Pro), **7** (PRODUCT_LOCK), **8** (GROUNDING) ✅ CANLI.
 
 Deploy: worker `00018-pmv`, web `00018-qnj`. Rollback: worker `00017-96x`, web `00017-bgr`.
+
+## Madde 4 — Çoklu referans (ürün/model/sahne) — CANLI + test edildi
+- **nanoBanana:** `generateWithNanaBanana`/`generateProductPose` → `modelRefBase64`+`sceneRefBase64`
+  (görseller SABİT sırayla eklenir: ürün→manken→model→sahne; boş roller atlanır, geriye tam uyumlu).
+- **/api/generate:** `modelRefImage`/`sceneRefImage` (data URI) payload; eski `inputUrls` akışı korunur.
+- **quickSet worker:** VERİLEN rollere göre dinamik "REFERENCE IMAGES" lejantı (Image N = rol);
+  sahne referansı verilince sabit arka plan cümlesi bastırılır (çakışma önlenir). Ürün her zaman kilitli.
+- **trendyolSet:** K6 (model-ön) kullanıcı model referansını Image 2 olarak alır (ürün Image 1, kilitli);
+  K7 aynı-model aktarımı (K6 çıktısı) korunur. Kayıtlı model yoksa referans kazanır.
+- **UI:** quick-set yükleme 3 rol-etiketli alana bölündü (ürün önerilir + model/sahne opsiyonel),
+  her alan tek cümle açıklamalı; boş alanlar bugünkü tek-görsel davranışı bozmaz.
+- **Test (gerçek üretim, 4/4 geçti):** yalnız ürün / ürün+model / ürün+sahne / üçü birlikte →
+  hepsi 1200×1800, 4:4:4 fix5, 4/4 benzersiz çıktı (referanslar çıktıyı değiştiriyor). Worker logu:
+  `Roles: product=Y model=Y scene=Y` / `…model=N scene=Y` / `…model=Y scene=N` + Test1'de rol satırı yok
+  (tek rol → lejant bastırılır). Test verisi + GCS temizlendi.
+- Deploy: worker `posemod-worker-00020-97p`, web `posemod-web-00020-c5v` (image `48cb8c5`).
+  **Rollback:** worker `00019-nwk`, web `00019-7nw`.
 
 ## Kalan maddeler (dürüst durum)
 Faz 1 UI (1 stil seçici, 4 çoklu-rol, 6 arka plan, 9 taslak, 10 oran preset, 11 export/zip,
