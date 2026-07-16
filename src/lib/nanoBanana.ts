@@ -152,14 +152,14 @@ export async function generateMannequinPose(params: {
   imageSize?: string
 }): Promise<Buffer> {
   const { productImageBase64, mannequinImageBase64, poseDescription, mannequinPrompt, backgroundClause, realismSuffix } = params
-
+  const promptAspect = params.aspectRatio || '9:16'
   const prompt =
     `Put the exact garment from the reference image on the model.\n` +
     `Product fidelity is critical: same color, pattern, fabric, buttons, collar, all details identical.\n` +
     `Model: ${mannequinPrompt}\n` +
     `Pose: ${poseDescription}\n` +
     `Background: ${backgroundClause}\n` +
-    `Professional fashion photography, 9:16 portrait ratio, 8k quality.` +
+    `Professional fashion photography, ${promptAspect} ratio, 8k quality.` +
     (realismSuffix ? `\n${realismSuffix}` : '')
 
   try {

@@ -50,7 +50,7 @@ export async function processQuickSet(job: any) {
   const targetAspectRatio = job.data.aspectRatio ?? '9:16'
   const realismSuffix = language === 'tr' ? HUMAN_REALISM_SUFFIX_TR : HUMAN_REALISM_SUFFIX_EN
   const finalNegative = `${GLOBAL_NEGATIVE_PROMPT}, ${NEGATIVE_REALISM}` + ', altered logo, distorted brand text, misspelled text, gibberish lettering, changed product colour,' + ' different pattern, warped product shape, product cut out and pasted, floating product, missing shadow'
-  const jpegQuality = 90
+  const jpegQuality = 95
   const PRODUCT_LOCK = 'PRODUCT INTEGRITY — MANDATORY, OVERRIDES ANY CONFLICTING INSTRUCTION: '
     + 'Reproduce the product from the reference image exactly. Its colour, logo, brand marks, '
     + 'printed or embroidered text, pattern, print placement, texture, material, stitching, hardware '
@@ -107,8 +107,16 @@ export async function processQuickSet(job: any) {
   const hasRef = referenceImagesBase64.length > 0
   wlog(`Reference image: ${hasRef ? `YES (${referenceImagesBase64.length} images)` : 'NO'}`)
   const compositionRule = getCompositionRule(targetWidth, targetHeight)
-  const basePrompt = customPrompt
-    ? `${customPrompt}\n` +
+  // The web app bakes an aspect-ratio phrase into the prompt (e.g. "9:16 dikey oran") that can
+  // disagree with the ratio we actually request from Gemini. Realign it with geminiAspect so the
+  // model is not given two conflicting targets.
+  const alignAspect = (t) => typeof t === 'string' ? t.replace(/\b\d{1,2}:\d{1,2}\b/g, geminiAspect) : t
+  const alignedCustomPrompt = alignAspect(customPrompt)
+  if (customPrompt && alignedCustomPrompt !== customPrompt) {
+    wlog(`Prompt aspect realigned to ${geminiAspect}`)
+  }
+  const basePrompt = alignedCustomPrompt
+    ? `${alignedCustomPrompt}\n` +
       (hasRef ? `Keep the exact product from the reference image: identical color, pattern, fabric, design and all details.\n` : '')
     : `Professional e-commerce product photography of ${productName}.\n` +
       (hasRef ? `Keep this exact product identical: same color, pattern, fabric, design, details.\n` : '') +
@@ -159,11 +167,25 @@ Avoid: ${finalNegative}`
     return
   }
   try {
-    outputBuf = await sharp(outputBuf)
-      .resize(targetWidth, targetHeight, { fit: 'cover', position: 'centre', withoutEnlargement: false })
-      .jpeg({ quality: jpegQuality })
+    const renderJpeg = (jpegOpts) => sharp(outputBuf)
+      .resize(targetWidth, targetHeight, { fit: 'cover', position: 'centre', withoutEnlargement: false, kernel: 'lanczos3' })
+      .sharpen({ sigma: 0.8 })
+      .jpeg(jpegOpts)
       .toBuffer()
-    wlog(`Resized to ${targetWidth}x${targetHeight} (jpeg quality: ${jpegQuality})`)
+    let jpegMode = 'mozjpeg'
+    let rendered
+    try {
+      rendered = await renderJpeg({ quality: jpegQuality, chromaSubsampling: '4:4:4', mozjpeg: true })
+    }
+    catch (mozErr) {
+      // Some libvips builds ship without mozjpeg. Retry with plain libjpeg rather than
+      // letting the outer catch fall back to the unresized source buffer.
+      jpegMode = 'baseline'
+      wlog(`mozjpeg unavailable (${mozErr instanceof Error ? mozErr.message : String(mozErr)}) — retrying without it`)
+      rendered = await renderJpeg({ quality: jpegQuality, chromaSubsampling: '4:4:4' })
+    }
+    outputBuf = rendered
+    wlog(`Resized to ${targetWidth}x${targetHeight} (jpeg quality: ${jpegQuality}, chroma: 4:4:4, sharpen: 0.8, mode: ${jpegMode}, size: ${Math.round(outputBuf.length / 1024)} KB)`)
   }
   catch (err) {
     wlog(`Sharp resize failed (using original): ${err instanceof Error ? err.message : String(err)}`)
