@@ -12,7 +12,7 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src/config/**/*", "src/lib/**/*", "src/worker/**/*"],
+  "include": ["src/config/**/*", "src/lib/**/*", "src/worker/**/*", "src/types/**/*"],
   "exclude": ["node_modules", "dist-worker"],
   "ts-node": {
     "transpileOnly": true,
