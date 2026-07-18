@@ -1,6 +1,6 @@
 var R=require("../../../../chunks/ssr/[turbopack]_runtime.js")("server/app/(dashboard)/studio/mannequin/page.js")
-R.c("server/chunks/ssr/[root-of-the-server]__0al7z~9._.js")
-R.c("server/chunks/ssr/node_modules_0sy8gnb._.js")
+R.c("server/chunks/ssr/[root-of-the-server]__0e678-d._.js")
+R.c("server/chunks/ssr/node_modules_0vtdjw7._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_esm_build_templates_app-page_0bq~ar~.js")
 R.c("server/chunks/ssr/[root-of-the-server]__10px_-f._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_03nkrli._.js")

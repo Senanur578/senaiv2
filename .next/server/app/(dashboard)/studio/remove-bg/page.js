@@ -1,6 +1,6 @@
 var R=require("../../../../chunks/ssr/[turbopack]_runtime.js")("server/app/(dashboard)/studio/remove-bg/page.js")
-R.c("server/chunks/ssr/[root-of-the-server]__04uqfqf._.js")
-R.c("server/chunks/ssr/node_modules_0sy8gnb._.js")
+R.c("server/chunks/ssr/[root-of-the-server]__08s0xg-._.js")
+R.c("server/chunks/ssr/node_modules_0vtdjw7._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_esm_build_templates_app-page_01p3_65.js")
 R.c("server/chunks/ssr/[root-of-the-server]__10px_-f._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_03nkrli._.js")
