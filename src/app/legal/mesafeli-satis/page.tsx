@@ -9,7 +9,7 @@ export default function Page() {
       heading: 'Taraflar',
       paragraphs: [
         'İşbu Mesafeli Satış Sözleşmesi ("Sözleşme"), aşağıda bilgileri yer alan SATICI ile Posemod platformuna üye olan ve kredi paketi satın alan ALICI arasında elektronik ortamda kurulmuştur.',
-        'SATICI: Unvan: [ŞİRKET UNVANI] — Adres: [ADRES] — Vergi Dairesi/No: [VERGİ DAİRESİ/NO] — MERSİS No: [MERSİS] — E-posta: [E-POSTA] — Telefon: [TELEFON].',
+        'SATICI: Unvan: Senanur Aydın (şahıs işletmesi) — Adres: Ataköy 7-8-9-10. Kısım Mah. Çobançeşme E-5 Yan Yol Cad. A No: 22/1 İç Kapı No: 198 Bakırköy / İstanbul — Vergi Dairesi/No: Bakırköy V.D. – 1151269909 — E-posta: info@posemod.com — Telefon: +90 530 724 08 34.',
         'ALICI: Posemod platformuna üye olan ve satın alma işlemini gerçekleştiren tüketici. ALICI, satın alma sırasında beyan ettiği ad, soyad, e-posta ve fatura bilgileri ile bu Sözleşme kapsamında taraf sıfatını kazanır.',
       ],
     },
@@ -70,7 +70,7 @@ export default function Page() {
       heading: 'Uyuşmazlık Çözümü',
       paragraphs: [
         'İşbu Sözleşme\'nin uygulanmasından doğabilecek uyuşmazlıklarda, Ticaret Bakanlığı\'nca her yıl belirlenen ve ilan edilen parasal sınırlar dahilinde ALICI\'nın mal veya hizmeti satın aldığı ve ikametgahının bulunduğu yerdeki İl veya İlçe Tüketici Hakem Heyetleri ile Tüketici Mahkemeleri yetkilidir.',
-        'ALICI, şikayet ve itirazlarını yukarıda belirtilen mercilere yapabilir; ayrıca uyuşmazlıkların çözümü öncesinde SATICI\'ya [E-POSTA] adresi üzerinden başvurabilir.',
+        'ALICI, şikayet ve itirazlarını yukarıda belirtilen mercilere yapabilir; ayrıca uyuşmazlıkların çözümü öncesinde SATICI\'ya info@posemod.com adresi üzerinden başvurabilir.',
       ],
     },
     {

@@ -9,7 +9,7 @@ export default function Page() {
       heading: 'Giriş',
       paragraphs: [
         'Posemod, e-ticaret satıcıları için ürün görseli üretim platformudur. Yüklediğiniz ürün fotoğraflarından profesyonel ürün çekimleri üretiriz ve hizmeti kredili bir model üzerinden sunarız. Bu Gizlilik Politikası, platformu kullanırken kişisel verilerinizi ve çerezleri nasıl işlediğimizi açıklamak amacıyla hazırlanmıştır.',
-        'İşbu politika kapsamında kişisel verilerinizin veri sorumlusu [ŞİRKET UNVANI]\'dır. Verileriniz, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) ve ilgili mevzuata uygun olarak işlenir. Posemod\'u kullanarak bu politikada açıklanan uygulamaları okuduğunuzu ve anladığınızı kabul etmiş olursunuz.',
+        'İşbu politika kapsamında kişisel verilerinizin veri sorumlusu Senanur Aydın (şahıs işletmesi)\'dır. Verileriniz, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) ve ilgili mevzuata uygun olarak işlenir. Posemod\'u kullanarak bu politikada açıklanan uygulamaları okuduğunuzu ve anladığınızı kabul etmiş olursunuz.',
         'Kişisel verilerinizin işlenmesine ilişkin ayrıntılı aydınlatma için ayrıca KVKK Aydınlatma Metni\'ni incelemenizi öneririz. Bu politika zaman zaman güncellenebilir; güncel sürüm her zaman bu sayfada yayımlanır.',
       ],
     },
@@ -87,7 +87,7 @@ export default function Page() {
       heading: 'İletişim',
       paragraphs: [
         'Bu Gizlilik Politikası, kişisel verilerinizin işlenmesi veya haklarınızın kullanımı hakkında sorularınız için bizimle iletişime geçebilirsiniz.',
-        'Veri sorumlusu: [ŞİRKET UNVANI]. E-posta: [E-POSTA]. Adres: [ADRES]. KEP adresi: [KEP ADRESİ]. Telefon: [TELEFON].',
+        'Veri sorumlusu: Senanur Aydın (şahıs işletmesi). E-posta: info@posemod.com. Adres: Ataköy 7-8-9-10. Kısım Mah. Çobançeşme E-5 Yan Yol Cad. A No: 22/1 İç Kapı No: 198 Bakırköy / İstanbul. Telefon: +90 530 724 08 34.',
       ],
     },
   ]

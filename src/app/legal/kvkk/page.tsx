@@ -10,10 +10,10 @@ export default function Page() {
       id: 'veri-sorumlusu',
       heading: 'Veri Sorumlusu',
       paragraphs: [
-        '6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") uyarınca kişisel verileriniz, veri sorumlusu sıfatıyla [ŞİRKET UNVANI] ("Posemod", "Şirket") tarafından aşağıda açıklanan kapsamda işlenmektedir.',
+        '6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") uyarınca kişisel verileriniz, veri sorumlusu sıfatıyla Senanur Aydın (şahıs işletmesi) ("Posemod", "Şirket") tarafından aşağıda açıklanan kapsamda işlenmektedir.',
         'Posemod; e-ticaret satıcıları için ürün görseli üretim platformudur. Kullanıcılar yükledikleri ürün fotoğraflarından, sistem aracılığıyla profesyonel ürün çekimleri (manken, model, stüdyo ve 8 kareli set gibi) üretir. Hizmetler kredili kullanım modeliyle sunulur; kullanıcı kredi paketi satın alır ve bu krediler üretim sırasında harcanır.',
         'Veri sorumlusuna ait iletişim ve kimlik bilgileri aşağıdaki gibidir:',
-        '• Unvan: [ŞİRKET UNVANI]  • Adres: [ADRES]  • Vergi Dairesi / No: [VERGİ DAİRESİ/NO]  • MERSİS No: [MERSİS]  • E-posta: [E-POSTA]  • KEP Adresi: [KEP ADRESİ]  • Telefon: [TELEFON]',
+        '• Unvan: Senanur Aydın (şahıs işletmesi)  • Adres: Ataköy 7-8-9-10. Kısım Mah. Çobançeşme E-5 Yan Yol Cad. A No: 22/1 İç Kapı No: 198 Bakırköy / İstanbul  • Vergi Dairesi / No: Bakırköy V.D. – 1151269909  • E-posta: info@posemod.com  • Telefon: +90 530 724 08 34',
       ],
     },
     {
@@ -72,7 +72,7 @@ export default function Page() {
       id: 'basvuru',
       heading: 'Başvuru Yöntemi',
       paragraphs: [
-        'Yukarıda belirtilen haklarınıza ilişkin taleplerinizi, kimliğinizi tevsik edici bilgilerle birlikte veri sorumlusuna iletebilirsiniz. Başvurularınızı [E-POSTA] adresine e-posta yoluyla, [KEP ADRESİ] KEP adresine güvenli elektronik imzalı olarak veya [ADRES] adresine yazılı olarak gönderebilirsiniz.',
+        'Yukarıda belirtilen haklarınıza ilişkin taleplerinizi, kimliğinizi tevsik edici bilgilerle birlikte veri sorumlusuna iletebilirsiniz. Başvurularınızı info@posemod.com adresine e-posta yoluyla veya Ataköy 7-8-9-10. Kısım Mah. Çobançeşme E-5 Yan Yol Cad. A No: 22/1 İç Kapı No: 198 Bakırköy / İstanbul adresine yazılı olarak gönderebilirsiniz. Başvurularınız en geç 30 gün içinde sonuçlandırılır.',
         'Başvurunuz, talebin niteliğine göre en kısa sürede ve her halükarda başvurunun Şirket\'e ulaştığı tarihten itibaren en geç otuz (30) gün içinde ücretsiz olarak sonuçlandırılır. Ancak işlemin ayrıca bir maliyet gerektirmesi halinde, Kişisel Verileri Koruma Kurulu tarafından belirlenen tarifedeki ücret talep edilebilir.',
         'Başvurunuzun reddedilmesi, verilen yanıtı yetersiz bulmanız veya süresinde yanıt verilmemesi halinde; cevabı öğrendiğiniz tarihten itibaren otuz (30) ve her halükarda başvuru tarihinden itibaren altmış (60) gün içinde Kişisel Verileri Koruma Kurulu\'na şikayette bulunma hakkınız saklıdır.',
       ],

@@ -8,7 +8,7 @@ export default function Page() {
       id: 'genel',
       heading: 'Genel',
       paragraphs: [
-        'Bu Teslimat ve İade Koşulları, [ŞİRKET UNVANI] ("Posemod", "biz") tarafından sunulan Posemod hizmetinin kredi paketleri satın alınmasına, teslimatına ve iade süreçlerine ilişkin esasları düzenler. Metin, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği hükümleri çerçevesinde hazırlanmıştır.',
+        'Bu Teslimat ve İade Koşulları, Senanur Aydın (şahıs işletmesi) ("Posemod", "biz") tarafından sunulan Posemod hizmetinin kredi paketleri satın alınmasına, teslimatına ve iade süreçlerine ilişkin esasları düzenler. Metin, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği hükümleri çerçevesinde hazırlanmıştır.',
         'Posemod üzerinden satın alınan ürün tamamen dijital bir hizmettir (Posemod kredi paketi). Krediler, görsel üretim özelliklerinin kullanılabilmesi için hesabınıza tanımlanan elektronik kullanım hakkıdır. Herhangi bir fiziksel ürün, kargo veya elden teslimat söz konusu değildir.',
       ],
     },
@@ -33,7 +33,7 @@ export default function Page() {
       id: 'iade-kosullari',
       heading: 'İade Koşulları',
       paragraphs: [
-        'Cayma hakkının istisna olmasına rağmen, tüketici lehine yaklaşımımız gereği hiç kullanılmamış kredi paketleri için iade değerlendirmesi yapılır. Satın alma tarihinden itibaren [X GÜN] içinde başvurmanız ve pakete ait kredilerin tamamının kullanılmamış olması halinde, ödediğiniz tutarın iadesi için talebiniz değerlendirmeye alınır.',
+        'Cayma hakkının istisna olmasına rağmen, tüketici lehine yaklaşımımız gereği hiç kullanılmamış kredi paketleri için iade değerlendirmesi yapılır. Satın alma tarihinden itibaren 14 gün içinde başvurmanız ve pakete ait kredilerin tamamının kullanılmamış olması halinde, ödediğiniz tutarın iadesi için talebiniz değerlendirmeye alınır.',
         'Teknik bir hata, hatalı ücretlendirme veya mükerrer ödeme gibi bizden kaynaklanan durumlarda, kredilerin kullanılıp kullanılmadığına bakılmaksızın fazladan veya hatalı tahsil edilen tutar iade edilir.',
         'Kısmen kullanılmış paketlerde iade, kullanılan krediler paketin birim değeri üzerinden düşülerek değerlendirilir; yalnızca kullanılmamış kredilere karşılık gelen tutar iade kapsamında ele alınır. Promosyon, kampanya veya ücretsiz olarak tanımlanmış krediler iade hesabına dahil edilmez.',
       ],
@@ -42,9 +42,9 @@ export default function Page() {
       id: 'iade-sureci',
       heading: 'İade Süreci',
       paragraphs: [
-        'İade talebinizi, hesabınızda kayıtlı e-posta adresinizden [E-POSTA] adresine; sipariş/işlem numaranızı, satın alma tarihini ve iade gerekçenizi belirterek iletebilirsiniz. Başvurunuzun sağlıklı değerlendirilebilmesi için ilgili ödeme bilgilerini eksiksiz paylaşmanızı rica ederiz.',
+        'İade talebinizi, hesabınızda kayıtlı e-posta adresinizden info@posemod.com adresine; sipariş/işlem numaranızı, satın alma tarihini ve iade gerekçenizi belirterek iletebilirsiniz. Başvurunuzun sağlıklı değerlendirilebilmesi için ilgili ödeme bilgilerini eksiksiz paylaşmanızı rica ederiz.',
         'Talebiniz bize ulaştıktan sonra, kredi kullanım durumunuz ve iade koşullarına uygunluk incelenerek makul bir süre içinde sonuçlandırılır ve size bilgi verilir.',
-        'Onaylanan iadeler, satın alma sırasında kullandığınız aynı ödeme yöntemine ve aynı hesaba yapılır. İade tutarının hesabınıza yansıması, onay tarihinden itibaren [X İŞ GÜNÜ] içinde gerçekleştirilir; bankanız veya ödeme kuruluşunuzun işlem süreleri bu süreye ek olabilir.',
+        'Onaylanan iadeler, satın alma sırasında kullandığınız aynı ödeme yöntemine ve aynı hesaba yapılır. İade tutarının hesabınıza yansıması, onay tarihinden itibaren 10 iş günü içinde gerçekleştirilir; bankanız veya ödeme kuruluşunuzun işlem süreleri bu süreye ek olabilir.',
       ],
     },
     {
@@ -52,7 +52,7 @@ export default function Page() {
       heading: 'Teknik Sorun ve Başarısız Üretim',
       paragraphs: [
         'Görsel üretim işlemi bizden kaynaklanan teknik bir nedenle (sistem hatası, işlemin tamamlanamaması vb.) başarısız olur ve bu işlem için krediniz harcanmışsa, harcanan kredi hesabınıza iade edilir veya sistem tarafından otomatik olarak telafi edilir.',
-        'Otomatik telafi gerçekleşmediğini düşündüğünüz durumlarda, işleme ilişkin bilgilerle birlikte [E-POSTA] adresi üzerinden bize ulaşabilirsiniz; inceleme sonucunda haklı bulunan talepler için ilgili kredi hesabınıza yeniden tanımlanır. Kullanıcının ürettiği içeriğin beğenilmemesi veya beklentiyi karşılamaması tek başına başarısız üretim sayılmaz.',
+        'Otomatik telafi gerçekleşmediğini düşündüğünüz durumlarda, işleme ilişkin bilgilerle birlikte info@posemod.com adresi üzerinden bize ulaşabilirsiniz; inceleme sonucunda haklı bulunan talepler için ilgili kredi hesabınıza yeniden tanımlanır. Kullanıcının ürettiği içeriğin beğenilmemesi veya beklentiyi karşılamaması tek başına başarısız üretim sayılmaz.',
       ],
     },
     {
@@ -60,9 +60,9 @@ export default function Page() {
       heading: 'İletişim',
       paragraphs: [
         'Teslimat ve iade süreçlerine ilişkin her türlü soru, talep ve başvurunuz için bize aşağıdaki kanallardan ulaşabilirsiniz:',
-        '• E-posta: [E-POSTA]',
-        '• Telefon: [TELEFON]',
-        'Başvurularınız, [ŞİRKET UNVANI] tarafından yürürlükteki mevzuata uygun olarak değerlendirilir ve makul süre içinde yanıtlanır.',
+        '• E-posta: info@posemod.com',
+        '• Telefon: +90 530 724 08 34',
+        'Başvurularınız, Senanur Aydın (şahıs işletmesi) tarafından yürürlükteki mevzuata uygun olarak değerlendirilir ve makul süre içinde yanıtlanır.',
       ],
     },
   ]

@@ -33,10 +33,10 @@ const values = [
 ]
 
 const companyInfo = [
-  { label: 'Unvan', value: '[ŞİRKET UNVANI]' },
-  { label: 'Adres', value: '[ADRES]' },
-  { label: 'Vergi Dairesi / No', value: '[VERGİ DAİRESİ/NO]' },
-  { label: 'Telefon', value: '[TELEFON]' },
+  { label: 'Unvan', value: 'Senanur Aydın (şahıs işletmesi)' },
+  { label: 'Adres', value: 'Ataköy 7-8-9-10. Kısım Mah. Çobançeşme E-5 Yan Yol Cad. A No: 22/1 İç Kapı No: 198 Bakırköy / İstanbul' },
+  { label: 'Vergi Dairesi / No', value: 'Bakırköy V.D. – 1151269909' },
+  { label: 'Telefon', value: '+90 530 724 08 34' },
 ]
 
 export default function Page() {
@@ -164,8 +164,8 @@ export default function Page() {
                 <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-baseline sm:gap-4">
                   <dt className="w-full shrink-0 text-sm text-ink-faint sm:w-52">E-posta</dt>
                   <dd className="text-sm">
-                    <a href="mailto:[E-POSTA]" className="text-brand-hi hover:underline">
-                      [E-POSTA]
+                    <a href="mailto:info@posemod.com" className="text-brand-hi hover:underline">
+                      info@posemod.com
                     </a>
                   </dd>
                 </div>
@@ -182,10 +182,10 @@ export default function Page() {
             En kısa sürede geri dönüş yaparız.
           </p>
           <a
-            href="mailto:[E-POSTA]"
+            href="mailto:info@posemod.com"
             className="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
           >
-            <Mail size={16} /> [E-POSTA]
+            <Mail size={16} /> info@posemod.com
           </a>
         </section>
       </main>

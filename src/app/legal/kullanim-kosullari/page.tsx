@@ -8,7 +8,7 @@ export default function Page() {
       id: 'taraflar',
       heading: 'Taraflar ve Tanımlar',
       paragraphs: [
-        'İşbu Kullanım Koşulları ve Üyelik Sözleşmesi ("Sözleşme"), [ŞİRKET UNVANI] ("Posemod", "Platform" veya "Şirket") ile Posemod platformuna üye olan veya platformu kullanan gerçek ya da tüzel kişi ("Kullanıcı" veya "Üye") arasında akdedilmiştir. Kullanıcı, platforma kayıt olarak veya hizmetleri kullanarak işbu Sözleşme hükümlerini okuduğunu, anladığını ve kabul ettiğini beyan eder.',
+        'İşbu Kullanım Koşulları ve Üyelik Sözleşmesi ("Sözleşme"), Senanur Aydın (şahıs işletmesi) ("Posemod", "Platform" veya "Şirket") ile Posemod platformuna üye olan veya platformu kullanan gerçek ya da tüzel kişi ("Kullanıcı" veya "Üye") arasında akdedilmiştir. Kullanıcı, platforma kayıt olarak veya hizmetleri kullanarak işbu Sözleşme hükümlerini okuduğunu, anladığını ve kabul ettiğini beyan eder.',
         'Bu Sözleşme kapsamında geçen tanımlar şunlardır:',
         '• "Platform": Posemod web sitesi ve bağlı tüm yazılım, arayüz ve hizmetler.',
         '• "Hizmet": Kullanıcının yüklediği ürün görselleri üzerinden profesyonel ürün çekimleri üretilmesi hizmeti.',
@@ -29,7 +29,7 @@ export default function Page() {
       heading: 'Üyelik ve Hesap',
       paragraphs: [
         'Platformdan yararlanmak için Kullanıcının üyelik oluşturması gerekir. Kullanıcı, kayıt sırasında verdiği bilgilerin doğru, güncel ve eksiksiz olduğunu taahhüt eder. Bilgilerin değişmesi halinde Kullanıcı, hesabını güncellemekle yükümlüdür.',
-        'Kullanıcı, hesap giriş bilgilerinin gizliliğinden ve güvenliğinden bizzat sorumludur. Hesap üzerinden gerçekleştirilen tüm işlemler Kullanıcıya ait sayılır. Hesabın yetkisiz kullanıldığının fark edilmesi halinde Kullanıcı, durumu derhal [E-POSTA] adresi üzerinden Posemod\'a bildirmelidir.',
+        'Kullanıcı, hesap giriş bilgilerinin gizliliğinden ve güvenliğinden bizzat sorumludur. Hesap üzerinden gerçekleştirilen tüm işlemler Kullanıcıya ait sayılır. Hesabın yetkisiz kullanıldığının fark edilmesi halinde Kullanıcı, durumu derhal info@posemod.com adresi üzerinden Posemod\'a bildirmelidir.',
         'Her Kullanıcı kural olarak tek bir hesap açabilir. Posemod, aynı kişiye ait mükerrer hesapları veya kötüye kullanım amacıyla açıldığı tespit edilen hesapları askıya alma ya da kapatma hakkını saklı tutar.',
       ],
     },
@@ -67,7 +67,7 @@ export default function Page() {
       id: 'fikri-mulkiyet',
       heading: 'Fikri Mülkiyet',
       paragraphs: [
-        'Platformun kendisine, yazılımına, arayüz tasarımına, logosuna, markasına ve içeriğine ilişkin tüm fikri ve sınai mülkiyet hakları [ŞİRKET UNVANI] bünyesindeki Posemod\'a aittir. Kullanıcıya tanınan kullanım hakkı, platformun bu Sözleşme kapsamında amacına uygun kullanılmasından ibaret olup, hiçbir suretle mülkiyet devri anlamına gelmez.',
+        'Platformun kendisine, yazılımına, arayüz tasarımına, logosuna, markasına ve içeriğine ilişkin tüm fikri ve sınai mülkiyet hakları Senanur Aydın (şahıs işletmesi) bünyesindeki Posemod\'a aittir. Kullanıcıya tanınan kullanım hakkı, platformun bu Sözleşme kapsamında amacına uygun kullanılmasından ibaret olup, hiçbir suretle mülkiyet devri anlamına gelmez.',
         'Kullanıcının platforma yüklediği görseller Kullanıcıya ait kalmaya devam eder; Posemod bu görseller üzerinde yalnızca hizmetin ifası için gerekli işleme yetkisine sahiptir. Kullanıcının yüklediği görsellerden üretilen çıktıların ticari kullanım hakkı Kullanıcıya aittir ve Kullanıcı, ürettiği görselleri kendi e-ticaret faaliyetlerinde serbestçe kullanabilir.',
       ],
     },
@@ -99,7 +99,7 @@ export default function Page() {
       id: 'uygulanacak-hukuk',
       heading: 'Uygulanacak Hukuk ve Yetkili Mahkeme',
       paragraphs: [
-        'İşbu Sözleşmenin yorumlanmasında ve uygulanmasında Türk hukuku geçerlidir. Sözleşmeden doğabilecek uyuşmazlıkların çözümünde [ŞİRKET UNVANI] merkezinin bulunduğu yer mahkemeleri ve icra daireleri yetkilidir.',
+        'İşbu Sözleşmenin yorumlanmasında ve uygulanmasında Türk hukuku geçerlidir. Sözleşmeden doğabilecek uyuşmazlıkların çözümünde Senanur Aydın (şahıs işletmesi) merkezinin bulunduğu yer mahkemeleri ve icra daireleri yetkilidir.',
         'Kullanıcının tüketici sıfatını haiz olması halinde, Ticaret Bakanlığı tarafından her yıl belirlenen parasal sınırlar dâhilinde Kullanıcının veya Posemod\'un yerleşim yerindeki tüketici hakem heyetleri ile tüketici mahkemeleri de yetkilidir.',
       ],
     },
@@ -108,11 +108,10 @@ export default function Page() {
       heading: 'İletişim',
       paragraphs: [
         'İşbu Sözleşmeye, hizmetlere veya hesabınıza ilişkin her türlü soru, talep ve bildiriminiz için Posemod ile aşağıdaki kanallardan iletişime geçebilirsiniz:',
-        '• Unvan: [ŞİRKET UNVANI]',
-        '• Adres: [ADRES]',
-        '• E-posta: [E-POSTA]',
-        '• Vergi Dairesi / No: [VERGİ DAİRESİ/NO]',
-        '• MERSİS No: [MERSİS]',
+        '• Unvan: Senanur Aydın (şahıs işletmesi)',
+        '• Adres: Ataköy 7-8-9-10. Kısım Mah. Çobançeşme E-5 Yan Yol Cad. A No: 22/1 İç Kapı No: 198 Bakırköy / İstanbul',
+        '• E-posta: info@posemod.com',
+        '• Vergi Dairesi / No: Bakırköy V.D. – 1151269909',
       ],
     },
   ]
