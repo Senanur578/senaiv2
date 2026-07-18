@@ -45,6 +45,21 @@ const GROUNDING = 'LIGHTING AND SHADOW: Light direction, colour temperature and 
   + 'Cast a soft, physically plausible contact shadow where the product meets the surface. '
   + 'The product must NOT look pasted, cut out, or floating.'
 
+// SET CONSISTENCY — set içi tutarlılık kilidi. 8 kare TEK stüdyo çekiminden çıkmış gibi görünmeli:
+// aynı beyaz zemin, aynı ışık sıcaklığı, aynı beyaz dengesi, aynı renk tonu. Sistem bloğudur —
+// kullanıcının Gelişmiş mod metniyle çakışırsa BU öncelikli (fullPrompt'ta en sona eklenir + "OVERRIDES" ifadesi).
+// Beyaz-zemin kareler (PRODUCT_ONLY / GHOST) için tam blok. Lifestyle stilinde zemin serbest bırakılır.
+const SET_CONSISTENCY_WHITE = '\nSET CONSISTENCY — MANDATORY, OVERRIDES ANY CONFLICTING ART DIRECTION OR ADDITIONAL PROMPT: '
+  + 'Identical studio setup across all frames: pure white seamless background (#FFFFFF, RGB kanalları eşit — nötr, tint yok), '
+  + 'soft even studio lighting, aynı ışık sıcaklığı (nötr beyaz ~5500K hissi), aynı beyaz dengesi, gölgeler yumuşak ve tutarlı. '
+  + "Ürünün renk tonu her karede referans görselle (Image 1) birebir aynı — renk kayması, sıcaklık farkı, doygunluk değişimi YASAK. "
+  + 'FORBIDDEN (negative): cream/beige/off-white background, warm color cast, different lighting setup, color temperature shift.'
+// Model kareleri (ON_MODEL) ve Lifestyle stili: ortam korunur, ama ışık sıcaklığı + beyaz dengesi + ürün renk tonu set genelinde tutarlı kalır.
+const SET_CONSISTENCY_COLOR = '\nSET CONSISTENCY — MANDATORY, OVERRIDES ANY CONFLICTING COLOR TEMPERATURE OR WHITE BALANCE DIRECTION: '
+  + 'keep the same light temperature (nötr beyaz ~5500K hissi) and the same white balance as the rest of the set. '
+  + 'Ürünün renk tonu her karede referans görselle (Image 1) birebir aynı — renk kayması, sıcaklık farkı, '
+  + 'doygunluk değişimi YASAK. FORBIDDEN (negative): warm color cast, color temperature shift, saturation change.'
+
 // Stil (madde 2) — quickSet ile aynı sözlük. Her kareye eklenir; kare kompozisyonunu (ön/arka/detay) bozmaz.
 const STYLE_PROMPTS: Record<string, string> = {
   marketplace: 'Style: clean e-commerce marketplace look, professional studio lighting, sharp product detail, photorealistic commercial quality.',
@@ -149,7 +164,12 @@ export async function processTrendyolSet(job: any) {
       const extraLine = extraPrompt ? `\nAdditional art direction: ${extraPrompt}` : ''
       // SERT kare tipi kilidi — PRODUCT_ONLY karelerde insan yok, ON_MODEL'de model serbest, GHOST insansız form.
       const frameTypeClause = FRAME_TYPE_CLAUSE[frame.frameType]
-      const fullPrompt = `${basePrompt}${roleClause}${sceneClause}${frameTypeClause}${styleLine}${extraLine}\n${GROUNDING}\n${PRODUCT_LOCK}`
+      // SET CONSISTENCY (madde 1/3) — beyaz-zemin kareler tam blok; model/lifestyle yalnız renk-ışık dengesi.
+      // Lifestyle stilinde ürün karelerinde de zemin serbest kalır (madde 2). Blok en sona eklenir → Gelişmiş mod metnini geçersiz kılar (madde 3).
+      const isLifestyle = job.data.styleType === 'lifestyle'
+      const whiteBgFrame = frame.frameType === 'PRODUCT_ONLY' || frame.frameType === 'GHOST'
+      const setConsistencyClause = (whiteBgFrame && !isLifestyle) ? SET_CONSISTENCY_WHITE : SET_CONSISTENCY_COLOR
+      const fullPrompt = `${basePrompt}${roleClause}${sceneClause}${frameTypeClause}${styleLine}${extraLine}\n${GROUNDING}\n${PRODUCT_LOCK}${setConsistencyClause}`
       const raw = await generateProductPose({
         productImageBase64: productBase64, // her zaman orijinal ürün (Image 1)
         modelRefBase64: modelAppearanceRef, // Image 2: model görünümü (varsa)

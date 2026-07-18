@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/context/AuthContext'
-import { Download, ShoppingBag, ImageIcon, AlertCircle, RefreshCw, Sparkles, ChevronDown } from 'lucide-react'
+import { Download, ShoppingBag, ImageIcon, AlertCircle, RefreshCw, Sparkles } from 'lucide-react'
 import { fetchWithAuth } from '@/lib/fetchWithAuth'
 import { toVertexCompatibleDataUrl } from '@/lib/browserImage'
 import { RoleUpload } from '@/components/studio/RoleUpload'
@@ -42,7 +42,6 @@ export default function EcommercePage() {
   const [styleType, setStyleType] = useState<string>('marketplace')
   const [category, setCategory] = useState<'auto' | Category>('auto')
   const [selected, setSelected] = useState<string[]>([])
-  const [advanced, setAdvanced] = useState(false)
   const [extraPrompt, setExtraPrompt] = useState('')
 
   // Etkin kategori: manuel seçim > isimden tahmin > GENEL. Çipler ve plan buna göre.
@@ -123,7 +122,7 @@ export default function EcommercePage() {
         body: JSON.stringify({
           type: 'trendyol_set', productName, quality: '1k', inputUrls,
           modelRefImage, sceneRefImage, styleType, category,
-          prompt: advanced && extraPrompt.trim() ? extraPrompt.trim() : undefined,
+          prompt: extraPrompt.trim() ? extraPrompt.trim() : undefined,
           selectedFrames: selected,
         }),
       })
@@ -155,7 +154,7 @@ export default function EcommercePage() {
         body: JSON.stringify({
           type: 'trendyol_set', productName, quality: '1k', inputUrls,
           modelRefImage, sceneRefImage, styleType, category,
-          prompt: advanced && extraPrompt.trim() ? extraPrompt.trim() : undefined,
+          prompt: extraPrompt.trim() ? extraPrompt.trim() : undefined,
           selectedFrames: [fid], storageJobId: jobId,
         }),
       })
@@ -309,27 +308,25 @@ export default function EcommercePage() {
             </div>
           </div>
 
-          {/* Gelişmiş mod (madde 2) */}
+          {/* Gelişmiş mod (madde 2) — her zaman açık, düz bölüm (accordion değil) */}
           <div>
-            <button onClick={() => setAdvanced((v) => !v)} className="flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink transition">
-              <ChevronDown size={14} className={cn('transition-transform', advanced && 'rotate-180')} />
+            <div className="flex items-center gap-1.5 text-sm font-medium text-ink">
+              <Sparkles size={14} className="text-brand" />
               Gelişmiş mod (prompt)
-            </button>
-            {advanced && (
-              <div className="mt-2 space-y-1.5">
-                <p className="text-[11px] text-ink-faint leading-snug">
-                  Her kareye eklenecek ek sanat yönetimi talimatı. Ürün, stil ve kare kompozisyonu korunur; bu metin ince ayar içindir.
-                </p>
-                <textarea value={extraPrompt} onChange={(e) => setExtraPrompt(e.target.value)}
-                  className="w-full bg-elevated border border-line focus:border-brand/70 focus:ring-2 focus:ring-brand/25 rounded-xl px-3 py-2 text-ink text-sm placeholder:text-ink-faint focus:outline-none transition resize-none"
-                  style={{ minHeight: 80, maxHeight: 140 }}
-                  placeholder="örn. sıcak altın saat ışığı, minimal kompozisyon" />
-                <div className="flex justify-end">
-                  <PromptGeneratorButton productName={productName} hasReference={!!productFile}
-                    currentPrompt={extraPrompt} onPromptGenerated={(p) => setExtraPrompt(p)} />
-                </div>
+            </div>
+            <div className="mt-2 space-y-1.5">
+              <p className="text-[11px] text-ink-faint leading-snug">
+                Her kareye eklenecek ek sanat yönetimi talimatı. Ürün, stil ve kare kompozisyonu korunur; bu metin ince ayar içindir. Set tutarlılığı (beyaz zemin, ışık/renk dengesi) sistem tarafından her zaman uygulanır.
+              </p>
+              <textarea value={extraPrompt} onChange={(e) => setExtraPrompt(e.target.value)}
+                className="w-full bg-elevated border border-line focus:border-brand/70 focus:ring-2 focus:ring-brand/25 rounded-xl px-3 py-2 text-ink text-sm placeholder:text-ink-faint focus:outline-none transition resize-none"
+                style={{ minHeight: 80, maxHeight: 140 }}
+                placeholder="örn. sıcak altın saat ışığı, minimal kompozisyon" />
+              <div className="flex justify-end">
+                <PromptGeneratorButton productName={productName} hasReference={!!productFile}
+                  currentPrompt={extraPrompt} onPromptGenerated={(p) => setExtraPrompt(p)} />
               </div>
-            )}
+            </div>
           </div>
 
           <button onClick={handleGenerate} disabled={loading || status === 'processing' || !productName.trim() || !productFile || selected.length === 0}
