@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/context/AuthContext'
 import { Download, ShoppingBag, ImageIcon, AlertCircle, RefreshCw, Sparkles, ChevronDown } from 'lucide-react'
@@ -10,19 +10,8 @@ import { RoleUpload } from '@/components/studio/RoleUpload'
 import PromptGeneratorButton from '@/components/studio/PromptGeneratorButton'
 import { ImageZoom } from '@/components/ui/ImageZoom'
 import { ImageLightbox } from '@/components/ui/ImageLightbox'
+import { FRAME_PLANS, CATEGORY_OPTIONS, CATEGORY_LABELS, guessCategoryFromName, type Category } from '@/lib/framePlans'
 import { cn } from '@/lib/cn'
-
-// 8 kare — worker trendyolSet FRAMES ile birebir aynı id/sıra.
-const FRAMES = [
-  { id: '01-ana', label: 'Ana (ön, beyaz fon)' },
-  { id: '02-arka', label: 'Arka görünüm' },
-  { id: '03-yan', label: 'Yan / 45°' },
-  { id: '04-detay-kumas', label: 'Detay — kumaş' },
-  { id: '05-detay-yaka', label: 'Detay — yaka/dikiş' },
-  { id: '06-model-on', label: 'Model üzeri — ön' },
-  { id: '07-model-arka', label: 'Model üzeri — arka/yan' },
-  { id: '08-ghost', label: 'Ghost mannequin' },
-] as const
 
 const STYLE_OPTIONS = [
   { id: 'marketplace', label: 'Satılık' },
@@ -38,6 +27,8 @@ const frameIdFromUrl = (u: string): string | null => {
   const m = u.match(/(\d\d-[a-z-]+)\.jpg/i)
   return m ? m[1]!.toLowerCase() : null
 }
+// Kareler pozisyon önekiyle (NN) eşlenir → kategori auto tespitte slug farklı olsa da doğru gösterir.
+const nn = (id: string): string => id.slice(0, 2)
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 export default function EcommercePage() {
@@ -49,9 +40,20 @@ export default function EcommercePage() {
   const [sceneFile, setSceneFile] = useState<File | null>(null)
   const [productName, setProductName] = useState('')
   const [styleType, setStyleType] = useState<string>('marketplace')
-  const [selected, setSelected] = useState<string[]>(FRAMES.map((f) => f.id))
+  const [category, setCategory] = useState<'auto' | Category>('auto')
+  const [selected, setSelected] = useState<string[]>([])
   const [advanced, setAdvanced] = useState(false)
   const [extraPrompt, setExtraPrompt] = useState('')
+
+  // Etkin kategori: manuel seçim > isimden tahmin > GENEL. Çipler ve plan buna göre.
+  const effectiveCategory: Category = category !== 'auto' ? category : (guessCategoryFromName(productName) ?? 'GENEL')
+  const FRAMES = FRAME_PLANS[effectiveCategory]
+  // Plan değişince tüm kareleri seç (kullanıcı üretimdeyken değiştirmesin).
+  useEffect(() => {
+    if (status === 'processing') return
+    setSelected(FRAMES.map((f) => f.id))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effectiveCategory])
 
   const [loading, setLoading] = useState(false)
   const [jobId, setJobId] = useState<string | null>(null)
@@ -64,11 +66,11 @@ export default function EcommercePage() {
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
 
-  const orderedSelected = useMemo(() => FRAMES.filter((f) => selected.includes(f.id)), [selected])
+  const orderedSelected = useMemo(() => FRAMES.filter((f) => selected.includes(f.id)), [FRAMES, selected])
   const cost = creditFor(selected.length)
-  const producedCount = orderedSelected.filter((f) => frameUrls[f.id]).length
+  const producedCount = orderedSelected.filter((f) => frameUrls[nn(f.id)]).length
   // Lightbox gezinme listesi: üretilmiş kareler, sıralı.
-  const produced = orderedSelected.filter((f) => frameUrls[f.id]).map((f) => ({ id: f.id, url: frameUrls[f.id]! }))
+  const produced = orderedSelected.filter((f) => frameUrls[nn(f.id)]).map((f) => ({ id: f.id, url: frameUrls[nn(f.id)]! }))
 
   const toggleFrame = (id: string) => {
     if (status === 'processing') return
@@ -88,7 +90,7 @@ export default function EcommercePage() {
       const next = { ...prev }
       for (const u of outputUrls) {
         const id = frameIdFromUrl(u)
-        if (id) next[id] = u
+        if (id) next[nn(id)] = u // pozisyon önekiyle sakla
       }
       return next
     })
@@ -120,7 +122,7 @@ export default function EcommercePage() {
         method: 'POST',
         body: JSON.stringify({
           type: 'trendyol_set', productName, quality: '1k', inputUrls,
-          modelRefImage, sceneRefImage, styleType,
+          modelRefImage, sceneRefImage, styleType, category,
           prompt: advanced && extraPrompt.trim() ? extraPrompt.trim() : undefined,
           selectedFrames: selected,
         }),
@@ -152,7 +154,7 @@ export default function EcommercePage() {
         method: 'POST',
         body: JSON.stringify({
           type: 'trendyol_set', productName, quality: '1k', inputUrls,
-          modelRefImage, sceneRefImage, styleType,
+          modelRefImage, sceneRefImage, styleType, category,
           prompt: advanced && extraPrompt.trim() ? extraPrompt.trim() : undefined,
           selectedFrames: [fid], storageJobId: jobId,
         }),
@@ -266,6 +268,25 @@ export default function EcommercePage() {
             </div>
           </div>
 
+          {/* Kategori (kare planını belirler) */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-sm font-medium text-ink-muted">Kategori</label>
+              {category === 'auto' && (
+                <span className="text-[10.5px] text-ink-faint">Plan: {CATEGORY_LABELS[effectiveCategory]}</span>
+              )}
+            </div>
+            <div className="grid grid-cols-5 gap-1.5">
+              {CATEGORY_OPTIONS.map((c) => (
+                <button key={c.value} onClick={() => setCategory(c.value)} disabled={status === 'processing'}
+                  className={cn('py-2 rounded-xl text-[10.5px] font-medium transition-colors disabled:opacity-60', category === c.value ? 'bg-brand text-white' : 'bg-elevated border border-line text-ink-muted hover:border-line-strong')}>
+                  {c.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-[10.5px] text-ink-faint mt-1 leading-snug">Kare planı kategoriye göre değişir (ör. ayakkabıda taban karesi). Otomatik: ürün adından tespit.</p>
+          </div>
+
           {/* Kare seçimi */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
@@ -363,7 +384,7 @@ export default function EcommercePage() {
               {(status === 'processing' || status === 'completed' || status === 'failed') && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                   {orderedSelected.map((f) => {
-                    const url = frameUrls[f.id]
+                    const url = frameUrls[nn(f.id)]
                     const isRegen = regenerating[f.id]
                     return (
                       <div key={f.id} className="space-y-1">

@@ -1,5 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { generateProductPose } from '@/lib/nanoBanana'
+import { FRAME_PLANS, guessCategoryFromName, type Category, type FrameSlot } from '@/lib/framePlans'
+import { classifyCategoryVision } from '@/lib/classifyCategory'
 import { getStorage } from '@/lib/storage'
 import { refundCredits, confirmUsage } from '@/lib/credits'
 import sharp from 'sharp'
@@ -51,18 +53,25 @@ const STYLE_PROMPTS: Record<string, string> = {
   studio: 'Style: neutral studio catalog look, three-point lighting, professional retouching quality, photorealistic materials.',
 }
 
-// 8 kare tanımı. model:true → model üzeri (K6 referans üretir). modelRef:true → K6 çıktısını referans alır (aynı model).
-type Frame = { id: string; label: string; model?: boolean; modelRef?: boolean; prompt: (p: string) => string }
-const FRAMES: Frame[] = [
-  { id: '01-ana', label: 'Ana (beyaz fon, ön)', prompt: (p) => `Front-facing e-commerce catalog photo of the exact same ${p} from the product reference, on a pure seamless white background (#FFFFFF). Product centered, filling about 80% of the frame, perfectly sharp, soft professional studio lighting, no props. Reproduce every detail of the product identically.` },
-  { id: '02-arka', label: 'Arka görünüm', prompt: (p) => `Back view of the exact same ${p} from the product reference, on a pure seamless white background, centered, professional e-commerce studio lighting. Same colours, parts, hardware and proportions as the reference.` },
-  { id: '03-yan', label: 'Yan / 45°', prompt: (p) => `Three-quarter 45-degree angle view of the exact same ${p} from the product reference, on a pure white background, showing depth and side profile, studio lighting. Keep every part and detail identical to the reference.` },
-  { id: '04-detay-kumas', label: 'Detay — malzeme', prompt: (p) => `Extreme macro close-up of the main material and surface of the exact same ${p} from the product reference, showing its real texture, colour tone and finish exactly as in the reference. Do not invent any texture or detail that is not in the reference.` },
-  { id: '05-detay-yaka', label: 'Detay — yapı/dikiş', prompt: (p) => `Close-up detail of the key construction of the exact same ${p} from the product reference — its edges, seams, stitching, fastenings and hardware exactly as in the reference — highlighting real craftsmanship. Do not add or redesign any part.` },
-  { id: '06-model-on', label: 'Model üzeri — ön', model: true, prompt: (p) => `A professional model presenting the exact same ${p} from the product reference, worn or used naturally as appropriate for this product type (on the body, feet, shoulder or in hand). Natural confident front-facing pose, clean light-grey studio background, editorial e-commerce quality. The product itself must stay 100% identical to the reference — same colours, straps, hardware, sole and proportions; only the model and pose are new.` },
-  { id: '07-model-arka', label: 'Model üzeri — arka/yan', modelRef: true, prompt: (p) => `The SAME model as in the second reference image, now photographed from the back and 3/4 side. Keep the identical model (same face, hair, skin tone, body, pose family). The product being worn/used MUST be the exact same ${p} taken ONLY from the product reference (Image 1) — reproduce its colours, straps, hardware, sole and every detail identically. Same studio background and lighting.` },
-  { id: '08-ghost', label: 'Ürün display', prompt: (p) => `The exact same ${p} from the product reference, presented on a pure seamless white background in a clean three-quarter display view, showing its full three-dimensional form as if held in shape, with NO visible person, hands or mannequin. Reproduce every detail of the product identically to the reference; do not restyle it.` },
-]
+// SERT KURAL — kare tipi kilidi (kategoriden bağımsız). Kare içeriğinde insan olup olmayacağını belirler.
+const FRAME_TYPE_CLAUSE: Record<FrameSlot['frameType'], string> = {
+  PRODUCT_ONLY: '\nPRODUCT-ONLY SHOT — MANDATORY: Show ONLY the product itself as a standalone still-life, centered on a clean pure white studio background (#FFFFFF). There must be NO person, NO model, NO mannequin, NO human, NO body parts, NO hands, feet, legs, arms or skin anywhere in the image. The product is NOT worn and NOT held by anyone. FORBIDDEN: person, model, human, mannequin, body, worn, lifestyle scene, environment.',
+  ON_MODEL: '\nON-MODEL SHOT: the product is worn or used naturally by a professional human model, as appropriate for this product type. The product itself stays 100% identical to the product reference (Image 1).',
+  GHOST: '\nGHOST / INVISIBLE FORM: the product is shown holding its natural worn 3D shape with NO visible person, hands or mannequin (invisible support). Pure white background.',
+}
+
+// İsimden → görselden kategori çöz. Manuel seçim varsa (auto değil) onu kullan.
+async function resolveCategory(manual: string | undefined, name: string, productBase64: string): Promise<{ category: Category; source: string }> {
+  const CATS: Category[] = ['GIYIM', 'AYAKKABI', 'CANTA', 'GENEL']
+  if (manual && manual !== 'auto' && (CATS as string[]).includes(manual)) {
+    return { category: manual as Category, source: 'manuel' }
+  }
+  const byName = guessCategoryFromName(name)
+  if (byName) return { category: byName, source: 'isim' }
+  // İsim belirsiz → görselden hafif sınıflandırma (hata olursa GENEL).
+  const byVision = await classifyCategoryVision(productBase64, name)
+  return { category: byVision, source: 'görsel' }
+}
 
 async function renderFix5(buf: Buffer, w: number, h: number, jpegQuality: number): Promise<Buffer> {
   const render = (opts: any) => sharp(buf)
@@ -93,20 +102,23 @@ export async function processTrendyolSet(job: any) {
   const targetHeight = job.data.height && job.data.height > 0 ? job.data.height : 1800
   const geminiAspect = '2:3'
   const jpegQuality = 95
-  // Seçili kareler (id listesi); yoksa 8'i de.
-  const selected: string[] = Array.isArray(job.data.selectedFrames) && job.data.selectedFrames.length
-    ? job.data.selectedFrames
-    : FRAMES.map((f) => f.id)
-  const frames = FRAMES.filter((f) => selected.includes(f.id))
-
   const productBase64: string | undefined = referenceImagesBase64[0]
-  wlog(`Trendyol SET jobId: ${jobId} — ${frames.length} kare, ürün ref: ${productBase64 ? 'VAR' : 'YOK'}`)
 
   if (!productBase64) {
     await markGeneration(jobId, { status: 'failed', errorMsg: 'Ürün görseli gerekli (set)' })
     if (process.env.SKIP_CREDIT_CHECK !== 'true') await refundCredits(userId, creditCost, jobId)
     return
   }
+
+  // Kategori tespiti (manuel > isim > görsel). Kare planı buna göre seçilir.
+  const { category, source } = await resolveCategory(job.data.category, productName || '', productBase64)
+  const plan = FRAME_PLANS[category]
+  // Seçim NN pozisyon önekiyle eşleşir (auto tespitte UI planından farklı slug'lar olsa da doğru çalışır).
+  const wantedNN: Set<string> | null = Array.isArray(job.data.selectedFrames) && job.data.selectedFrames.length
+    ? new Set(job.data.selectedFrames.map((s: string) => String(s).slice(0, 2)))
+    : null
+  const frames = wantedNN ? plan.filter((f) => wantedNN.has(f.id.slice(0, 2))) : plan
+  wlog(`Trendyol SET jobId: ${jobId} — kategori: ${category} (${source}) — ${frames.length} kare, ürün ref: VAR`)
 
   try { await markGeneration(jobId, { status: 'processing' }) } catch { /* dev */ }
 
@@ -135,7 +147,9 @@ export async function processTrendyolSet(job: any) {
         : ''
       const styleLine = styleClause ? `\n${styleClause}` : ''
       const extraLine = extraPrompt ? `\nAdditional art direction: ${extraPrompt}` : ''
-      const fullPrompt = `${basePrompt}${roleClause}${sceneClause}${styleLine}${extraLine}\n${GROUNDING}\n${PRODUCT_LOCK}`
+      // SERT kare tipi kilidi — PRODUCT_ONLY karelerde insan yok, ON_MODEL'de model serbest, GHOST insansız form.
+      const frameTypeClause = FRAME_TYPE_CLAUSE[frame.frameType]
+      const fullPrompt = `${basePrompt}${roleClause}${sceneClause}${frameTypeClause}${styleLine}${extraLine}\n${GROUNDING}\n${PRODUCT_LOCK}`
       const raw = await generateProductPose({
         productImageBase64: productBase64, // her zaman orijinal ürün (Image 1)
         modelRefBase64: modelAppearanceRef, // Image 2: model görünümü (varsa)

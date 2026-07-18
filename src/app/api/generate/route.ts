@@ -47,6 +47,7 @@ export async function POST(request: NextRequest) {
       styleType?: string
       background?: string
       selectedFrames?: string[]
+      category?: string
       storageJobId?: string
       sourceImageUrl?: string
       revisionPrompt?: string
@@ -72,6 +73,7 @@ export async function POST(request: NextRequest) {
       styleType,
       background,
       selectedFrames,
+      category,
       storageJobId,
       sourceImageUrl,
       revisionPrompt,
@@ -318,6 +320,7 @@ export async function POST(request: NextRequest) {
       styleType,
       background,
       selectedFrames,
+      category,
       storageJobId,
     })
 
