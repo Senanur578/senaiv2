@@ -4,38 +4,25 @@ import { Lock } from 'lucide-react'
 export function PaymentBar({ className = '' }: { className?: string }) {
   return (
     <div className={`flex flex-col items-center gap-3 ${className}`}>
+      {/* Üç rozet aynı yükseklikte (h-9) beyaz yuvarlatılmış kutu; logolar dikeyde ortalı,
+          yatay kenar boşlukları eşit (px-3). Resmi Visa/Mastercard SVG'leri (public/payment/). */}
       <div className="flex flex-wrap items-center justify-center gap-2.5">
-        {/* iyzico ile öde — beyaz yuvarlatılmış kutu (koyu zeminde okunaklı) */}
-        <span className="inline-flex items-center bg-white rounded-lg px-3 py-1.5 h-9">
+        {/* iyzico ile öde */}
+        <span className="inline-flex items-center justify-center bg-white rounded-lg px-3 h-9">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/payment/iyzico_ile_ode.svg" alt="iyzico ile öde" className="h-5 w-auto" />
         </span>
 
-        {/* Visa */}
-        <span className="inline-flex items-center justify-center bg-white rounded-lg px-3 h-9" aria-label="Visa">
-          <svg width="42" height="14" viewBox="0 0 48 16" role="img" aria-hidden="true">
-            <text
-              x="0"
-              y="13"
-              fontFamily="Arial, Helvetica, sans-serif"
-              fontSize="16"
-              fontStyle="italic"
-              fontWeight="700"
-              letterSpacing="0.5"
-              fill="#1434CB"
-            >
-              VISA
-            </text>
-          </svg>
+        {/* Visa — resmi mavi wordmark (geniş; hizalı görünüm için h-4) */}
+        <span className="inline-flex items-center justify-center bg-white rounded-lg px-3 h-9">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/payment/visa.svg" alt="Visa" className="h-4 w-auto" />
         </span>
 
-        {/* Mastercard — çift daire */}
-        <span className="inline-flex items-center justify-center bg-white rounded-lg px-3 h-9" aria-label="Mastercard">
-          <svg width="38" height="24" viewBox="0 0 38 24" role="img" aria-hidden="true">
-            <circle cx="15" cy="12" r="9" fill="#EB001B" />
-            <circle cx="23" cy="12" r="9" fill="#F79E1B" />
-            <path d="M19 5.2a9 9 0 0 0 0 13.6 9 9 0 0 0 0-13.6z" fill="#FF5F00" />
-          </svg>
+        {/* Mastercard — resmi renkli sembol (kare-benzeri; h-6) */}
+        <span className="inline-flex items-center justify-center bg-white rounded-lg px-3 h-9">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/payment/mastercard.svg" alt="Mastercard" className="h-6 w-auto" />
         </span>
       </div>
       <p className="inline-flex items-center gap-1.5 text-xs text-ink-faint">
