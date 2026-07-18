@@ -52,6 +52,9 @@ export async function POST(request: NextRequest) {
       sourceImageUrl?: string
       revisionPrompt?: string
       sourceGenerationId?: string
+      // Madde 15 — varyasyon: aynı girdiyle N alternatif (2-4). Madde 22 — flat lay çekim tipi.
+      variations?: number
+      shotType?: string
     }
 
     const {
@@ -78,7 +81,14 @@ export async function POST(request: NextRequest) {
       sourceImageUrl,
       revisionPrompt,
       sourceGenerationId,
+      variations,
+      shotType,
     } = body
+
+    // Arka plan kaldırma özelliği üründen kaldırıldı (gerçek kesim yoktu). Eski istemciler gelirse reddet.
+    if (type === 'remove_bg') {
+      return Response.json({ error: 'Bu özellik kaldırıldı.' }, { status: 400 })
+    }
 
     if (type === 'mannequin') {
       if (!mannequinId) return Response.json({ error: 'Manken gerekli' }, { status: 400 })
@@ -234,6 +244,61 @@ export async function POST(request: NextRequest) {
       return Response.json({ jobId })
     }
 
+    // Madde 15 — Varyasyon: quick_set + variations>1 → N bağımsız üretim (kuyrukta paralel işlenir).
+    // Her biri gerçek bir generation (revize edilebilir + geçmişte görünür). Toplam kredi tek seferde rezerve edilir;
+    // her iş kendi payını (single) confirm/refund eder → muhasebe dengeli.
+    if (type === 'quick_set' && typeof variations === 'number' && variations > 1) {
+      const n = Math.min(Math.max(2, Math.floor(variations)), 4)
+      const single = quality === 'draft'
+        ? 0.05
+        : quality === '4k'
+        ? (CREDIT_COSTS.quick_set_4k ?? 0.5)
+        : quality === '2k'
+        ? (CREDIT_COSTS.quick_set_2k ?? 0.3)
+        : (CREDIT_COSTS.quick_set ?? 0.1)
+      const totalCost = Math.round(single * n * 100) / 100
+
+      if (process.env.SKIP_CREDIT_CHECK !== 'true') {
+        const reserved = await reserveCredits(user.id, totalCost)
+        if (!reserved) return Response.json({ error: 'Yetersiz kredi' }, { status: 402 })
+      }
+
+      const referenceImagesBase64: string[] = []
+      for (const dataUri of inputUrls) {
+        const b64 = stripDataUri(dataUri)
+        if (b64) referenceImagesBase64.push(b64)
+      }
+      const modelRefBase64 = stripDataUri(modelRefImage)
+      const sceneRefBase64 = stripDataUri(sceneRefImage)
+      const temps = [0.45, 0.6, 0.75, 0.9] // her alternatif farklı temperature → çeşitlilik
+
+      const jobIds: string[] = []
+      for (let i = 0; i < n; i++) {
+        const vJobId = crypto.randomUUID()
+        const generationData = {
+          userId: user.id, jobId: vJobId, type: 'quick_set', creditCost: single,
+          productName, prompt: prompt ?? null, quality, inputUrls: [], mannequinId: null,
+          outputUrls: [], status: 'pending', negPrompt: null, errorMsg: null, parentGenerationId: null,
+        }
+        try {
+          const { parentGenerationId: _pid, ...prismaData } = generationData
+          await prisma.generation.create({ data: prismaData })
+        } catch (error) {
+          if (isDatabaseUnavailable(error)) { await createDevGeneration(generationData as any) }
+          else throw error
+        }
+        await generationQueue.add('quick_set', {
+          jobId: vJobId, userId: user.id, productName, quality, prompt,
+          referenceImagesBase64, modelRefBase64, sceneRefBase64,
+          creditCost: single, width: width ?? null, height: height ?? null,
+          aspectRatio: aspectRatio ?? null, language, styleType, background,
+          shotType, temperature: temps[i % temps.length],
+        })
+        jobIds.push(vJobId)
+      }
+      return Response.json({ jobIds, jobId: jobIds[0], variations: n })
+    }
+
     let creditCost: number
     if (type === 'quick_set') {
       creditCost = quality === 'draft'
@@ -319,6 +384,7 @@ export async function POST(request: NextRequest) {
       language,
       styleType,
       background,
+      shotType,
       selectedFrames,
       category,
       storageJobId,

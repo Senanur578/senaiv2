@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Sparkles, Users, Trash2, ShoppingBag, ArrowRight } from 'lucide-react'
+import { Sparkles, Users, ShoppingBag, ArrowRight } from 'lucide-react'
 import { useLanguage } from '@/context/LanguageContext'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
@@ -12,7 +12,6 @@ export default function StudioPage() {
   const MODULES = [
     { key: 'quickSet', href: '/studio/quick-set', icon: Sparkles },
     { key: 'mannequin', href: '/studio/mannequin', icon: Users },
-    { key: 'removeBg', href: '/studio/remove-bg', icon: Trash2 },
     { key: 'ecommerce', href: '/studio/ecommerce', icon: ShoppingBag },
   ] as const
 

@@ -60,6 +60,10 @@ export async function processQuickSet(job: any) {
   const jobType = job.name
   const language = job.data.language ?? 'tr'
   const quality = job.data.quality ?? '1k'
+  // Madde 15 — varyasyon: her alternatif farklı temperature ile üretilir (çeşitlilik). Verilmezse nanoBanana varsayılanı (0.4).
+  const temperature: number | undefined = typeof job.data.temperature === 'number' ? job.data.temperature : undefined
+  // Madde 22 — flat lay çekim tipi. PRODUCT_ONLY üstten kompozisyon (insan yok).
+  const shotType: string = job.data.shotType || 'normal'
   const targetWidth = job.data.width && job.data.width > 0 ? job.data.width : 1024
   const targetHeight = job.data.height && job.data.height > 0 ? job.data.height : 1536
   const targetAspectRatio = job.data.aspectRatio ?? '9:16'
@@ -151,6 +155,10 @@ export async function processQuickSet(job: any) {
   // Sahne referansı verilmişse ortamı O yönetir → sabit arka plan cümlesini bastır (çakışmayı önle).
   const effectiveBgClause = sceneRefBase64 ? '' : bgClause
   const compositionRule = getCompositionRule(targetWidth, targetHeight)
+  // Madde 22 — flat lay: üstten (90°) düz kompozisyon, ürün-only, insan yok. Kare tipi kilidi (PRODUCT_ONLY) korunur.
+  const flatLayClause = shotType === 'flatlay'
+    ? '\nFLAT LAY — MANDATORY: top-down 90-degree overhead flat-lay composition; the product laid flat and neatly arranged on the surface, photographed straight from directly above. PRODUCT-ONLY still life — NO person, NO model, NO mannequin, NO hands, feet, legs or any body parts. Even soft overhead studio lighting with consistent, minimal shadows.'
+    : ''
   // The web app bakes an aspect-ratio phrase into the prompt (e.g. "9:16 dikey oran") that can
   // disagree with the ratio we actually request from Gemini. Realign it with geminiAspect so the
   // model is not given two conflicting targets.
@@ -170,7 +178,7 @@ ${roleLegend}
 ${stylePrompt}
 ${effectiveBgClause}
 ${GROUNDING}
-Composition: ${compositionRule}
+Composition: ${compositionRule}${flatLayClause}
 Ultra sharp, high quality, no noise, no blur, no distortion.
 Product must be fully visible with no cropping.
 ${realismSuffix}
@@ -187,6 +195,7 @@ Avoid: ${finalNegative}`
         posePrompt: finalPrompt,
         aspectRatio: geminiAspect,
         imageSize: geminiImageSize,
+        temperature,
       })
     }
     else {
@@ -197,6 +206,7 @@ Avoid: ${finalNegative}`
         posePrompt: finalPrompt,
         aspectRatio: geminiAspect,
         imageSize: geminiImageSize,
+        temperature,
       })
     }
   }

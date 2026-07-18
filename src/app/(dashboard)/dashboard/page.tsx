@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
-import { Zap, Sparkles, Users, Image as ImageIcon, Trash2, ShoppingBag, ArrowRight } from 'lucide-react'
+import { Zap, Sparkles, Users, Image as ImageIcon, ShoppingBag, ArrowRight } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { ButtonLink } from '@/components/ui/Button'
@@ -29,7 +29,6 @@ export default function DashboardPage() {
   const QUICK_ACTIONS = [
     { key: 'quickSet', href: '/studio/quick-set', icon: Sparkles },
     { key: 'mannequin', href: '/studio/mannequin', icon: Users },
-    { key: 'removeBg', href: '/studio/remove-bg', icon: Trash2 },
     { key: 'ecommerce', href: '/studio/ecommerce', icon: ShoppingBag },
   ] as const
 

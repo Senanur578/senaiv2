@@ -47,13 +47,11 @@ export const tr = {
     quickActions: {
       quickSet: { label: 'Hızlı Görsel Üretim', desc: 'Prompt ile tek görsel', cost: '0.1 kredi' },
       mannequin: { label: 'Mankenli Set', desc: '6 poz × manken', cost: '2 kredi' },
-      removeBg: { label: 'Arkaplan Sil', desc: 'Tek görsel', cost: '0.2 kredi' },
       ecommerce: { label: 'E-Ticaret Çekimi', desc: 'Profesyonel set', cost: '1 kredi' },
     },
     typeLabels: {
       quick_set: 'Hızlı Set',
       mannequin_set: 'Mankenli Set',
-      remove_bg: 'BG Sil',
       ecommerce: 'E-Ticaret',
     },
   },
@@ -72,12 +70,6 @@ export const tr = {
         desc: 'Ürününüzü gerçekçi manken modeller üzerinde görün. 6 farklı stil ve poz seçeneği.',
         cost: '2 kredi / set',
         badge: null,
-      },
-      removeBg: {
-        label: 'Arkaplan Sil',
-        desc: 'Ürün görselinizden arka planı kaldırın. Temiz beyaz veya şeffaf zemin.',
-        cost: '0.2 kredi / görsel',
-        badge: 'Hızlı',
       },
       ecommerce: {
         label: 'E-Ticaret Çekimi',
@@ -190,17 +182,6 @@ export const tr = {
       emptyState: 'Üretilen görseller burada görünecek',
       poseNames: ['Beyaz Zemin Ön', 'Beyaz Zemin 45°', 'Arka Görünüm', 'Detay Shot', 'Flat Lay', 'Lifestyle'],
     },
-    removeBg: {
-      title: 'Arkaplan Sil',
-      subtitle: 'Ürün görselinizden arka planı kaldırın',
-      uploadHint: 'Görseli sürükle veya tıkla',
-      maxSize: 'Max 10MB',
-      processButton: 'Arkaplanı Sil (0.2 Kredi)',
-      processing: 'Arkaplan kaldırılıyor...',
-      resultTitle: 'Sonuç',
-      newImage: 'Yeni Görsel',
-      emptyState: 'Sonuç burada görünecek',
-    },
     mannequinForm: {
       title: 'Yeni Manken Oluştur',
       uploadPhoto: 'Mevcut bir manken fotoğrafı yükleyin (opsiyonel)',
@@ -237,6 +218,11 @@ export const tr = {
     title: 'Geçmiş',
     empty: 'Henüz üretim yok',
     credit: 'kredi',
+    reviseFrom: 'Bundan yeniden üret',
+    downloadVersion: 'Bu sürümü indir',
+    revisionOne: 'revizyon',
+    revisionMany: 'revizyon',
+    revisedBadge: 'Revizyon',
     status: {
       completed: 'Tamamlandı',
       failed: 'Başarısız',
@@ -245,7 +231,6 @@ export const tr = {
     typeLabels: {
       quick_set: 'Hızlı Set',
       mannequin_set: 'Mankenli Set',
-      remove_bg: 'BG Sil',
       ecommerce: 'E-Ticaret',
     },
   },

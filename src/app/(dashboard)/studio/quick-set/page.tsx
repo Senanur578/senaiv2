@@ -5,7 +5,7 @@ import { useDropzone } from 'react-dropzone'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
-import { Upload, X, Download, Sparkles, ImageIcon, AlertCircle, Wand2 } from 'lucide-react'
+import { Upload, X, Download, Sparkles, ImageIcon, AlertCircle, Wand2, LayoutGrid, Star, Save, Trash2, Loader2 } from 'lucide-react'
 import { ImageZoom } from '@/components/ui/ImageZoom'
 import { fetchWithAuth } from '@/lib/fetchWithAuth'
 import { toVertexCompatibleDataUrl } from '@/lib/browserImage'
@@ -96,6 +96,26 @@ interface GenerationHistoryItem {
   parentGenerationId?: string | null
 }
 
+// Madde 27 — favori ayar (kullanıcıya bağlı, DB'de saklanır).
+interface FavoriteSetting {
+  id: string
+  name: string
+  style: string
+  background: string
+  quality: string
+  format: string
+  shotType: string
+  customWidth: number
+  customHeight: number
+  prompt: string
+}
+
+// Madde 15 — varyasyon tek üretim durumu.
+interface VarJob { jobId: string; genId: string | null; url: string | null; done: boolean; failed: boolean }
+
+const VAR_COUNT = 4
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
 export default function QuickSetPage() {
   const { token, refreshCredits, user } = useAuth()
   const { t, language } = useLanguage()
@@ -124,8 +144,17 @@ export default function QuickSetPage() {
   const [quality, setQuality] = useState<QualityOption>('1k')
   const [styleType, setStyleType] = useState<string>('marketplace')
   const [background, setBackground] = useState<string>('white')
+  const [shotType, setShotType] = useState<'normal' | 'flatlay'>('normal') // madde 22
   const [exporting, setExporting] = useState(false)
   const pollRef = useRef<NodeJS.Timeout | null>(null)
+  // Madde 15 — varyasyon
+  const [variationsOn, setVariationsOn] = useState(false)
+  const [varMode, setVarMode] = useState(false)
+  const [varJobs, setVarJobs] = useState<VarJob[]>([])
+  const [varPending, setVarPending] = useState<{ width: number; height: number; productName: string; prompt: string; format: string } | null>(null)
+  // Madde 27 — favoriler
+  const [favorites, setFavorites] = useState<FavoriteSetting[]>([])
+  const [favMenuOpen, setFavMenuOpen] = useState(false)
 
   const handleExport = async () => {
     const genId = displayedImage?.id
@@ -308,6 +337,132 @@ export default function QuickSetPage() {
     try { await fetchWithAuth(`/api/history/${item.id}`, token, { method: 'DELETE' }) } catch {}
   }
 
+  // ---- Madde 15: Varyasyon (4 alternatif) ----
+  const handleGenerateVariations = async () => {
+    if (!productName.trim()) return
+    setLoading(true); setError(''); setVarMode(true); setStatus('idle'); setOutputUrl(null); setJobId(null)
+    try {
+      const inputUrls = productFile ? [await toVertexCompatibleDataUrl(productFile)] : []
+      const modelRefImage = modelFile ? await toVertexCompatibleDataUrl(modelFile) : undefined
+      const sceneRefImage = sceneFile ? await toVertexCompatibleDataUrl(sceneFile) : undefined
+      const { width, height } = getFormatDimensions()
+      const aspectRatio = getClosestAspectRatio(width, height)
+      const res = await fetchWithAuth('/api/generate', token, {
+        method: 'POST',
+        body: JSON.stringify({ type: 'quick_set', variations: VAR_COUNT, productName, quality, prompt: customPrompt || undefined, inputUrls, modelRefImage, sceneRefImage, width, height, aspectRatio, language, styleType, background, shotType }),
+      })
+      const data = await res.json()
+      if (res.status === 402) { setShowCreditModal(true); setVarMode(false); return }
+      if (!res.ok) throw new Error(data.error ?? t.common.error)
+      const jobIds: string[] = data.jobIds ?? (data.jobId ? [data.jobId] : [])
+      setVarPending({ width, height, productName, prompt: customPrompt, format: selectedFormat.id })
+      setVarJobs(jobIds.map((j) => ({ jobId: j, genId: null, url: null, done: false, failed: false })))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.common.error); setVarMode(false)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // 4 işi tek geçişte poll et (kuyrukta paralel işlenir); her tamamlananı canlı göster; hepsi bitince geçmişe ekle.
+  const varKey = varJobs.map((j) => j.jobId).join(',')
+  useEffect(() => {
+    if (!varMode || varJobs.length === 0) return
+    if (varJobs.every((j) => j.done || j.failed)) return
+    let cancelled = false
+    const ids = varJobs.map((j) => j.jobId)
+    const st: Record<string, VarJob> = {}
+    varJobs.forEach((j) => { st[j.jobId] = { ...j } })
+    ;(async () => {
+      for (let i = 0; i < 120 && !cancelled; i++) {
+        await sleep(3000)
+        await Promise.all(ids.map(async (id) => {
+          if (st[id]!.done || st[id]!.failed) return
+          const r = await fetchWithAuth(`/api/generate/status/${id}`, token, { method: 'GET' })
+          if (!r.ok) return
+          const d = await r.json() as { status: string; outputUrls?: string[]; id?: string }
+          if (d.status === 'completed') st[id] = { jobId: id, done: true, failed: false, url: d.outputUrls?.[0] ?? null, genId: d.id ?? null }
+          else if (d.status === 'failed') st[id] = { ...st[id]!, done: false, failed: true }
+        }))
+        if (cancelled) return
+        setVarJobs(ids.map((id) => ({ ...st[id]! })))
+        if (ids.every((id) => st[id]!.done || st[id]!.failed)) break
+      }
+      if (cancelled) return
+      refreshCredits()
+      // Tamamlanan alternatifleri oturum geçmişine ekle (revize + tekrar görüntüleme için).
+      const done = ids.map((id) => st[id]!).filter((j) => j.done && j.url)
+      if (done.length && varPending) {
+        const items: GenerationHistoryItem[] = done.map((j) => ({
+          id: j.genId ?? j.jobId, url: j.url!, prompt: varPending.prompt, productName: varPending.productName,
+          width: varPending.width, height: varPending.height, format: varPending.format, createdAt: new Date(), parentGenerationId: null,
+        }))
+        setSessionHistory((prev) => {
+          const existing = new Set(prev.map((p) => p.id))
+          return [...items.filter((it) => !existing.has(it.id)), ...prev].slice(0, 20)
+        })
+      }
+    })()
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [varMode, varKey, token])
+
+  // Bir alternatifi "baz al" → normal revize akışını o alternatifin generation'ı ile açar.
+  const reviseVariation = (j: VarJob) => {
+    if (!j.url) return
+    const item: GenerationHistoryItem = {
+      id: j.genId ?? j.jobId, url: j.url, prompt: varPending?.prompt ?? '', productName: varPending?.productName ?? productName,
+      width: varPending?.width ?? 1024, height: varPending?.height ?? 1536, format: varPending?.format ?? 'trendyol', createdAt: new Date(), parentGenerationId: null,
+    }
+    setDisplayedImage(item)
+    setVarMode(false)
+    setShowReviseModal(true)
+  }
+
+  const exitVariations = () => { setVarMode(false); setVarJobs([]); setVarPending(null) }
+
+  // ---- Madde 27: Favori ayarlar ----
+  useEffect(() => {
+    if (!token) return
+    fetchWithAuth('/api/favorites', token, { method: 'GET' })
+      .then((r) => r.ok ? r.json() : { favorites: [] })
+      .then((d) => setFavorites(d.favorites ?? []))
+      .catch(() => {})
+  }, [token])
+
+  const saveFavorite = async () => {
+    const name = window.prompt(language === 'tr' ? 'Favori adı:' : 'Favorite name:')
+    if (!name || !name.trim()) return
+    const { width, height } = getFormatDimensions()
+    const res = await fetchWithAuth('/api/favorites', token, {
+      method: 'POST',
+      body: JSON.stringify({ name: name.trim(), style: styleType, background, quality, format: selectedFormat.id, shotType, customWidth: width, customHeight: height, prompt: customPrompt }),
+    })
+    if (res.ok) {
+      const d = await res.json()
+      if (d.favorite) setFavorites((prev) => [d.favorite, ...prev])
+    }
+  }
+
+  const applyFavorite = (f: FavoriteSetting) => {
+    setStyleType(f.style); setBackground(f.background); setQuality((QUALITY_OPTIONS as readonly string[]).includes(f.quality) ? f.quality as QualityOption : '1k')
+    setShotType(f.shotType === 'flatlay' ? 'flatlay' : 'normal')
+    setCustomPrompt(f.prompt ?? '')
+    const fmt = IMAGE_FORMATS.find((x) => x.id === f.format)
+    if (fmt && fmt.id !== 'custom') { setSelectedFormat(fmt) }
+    else { setSelectedFormat(IMAGE_FORMATS.find((x) => x.id === 'custom')!); setCustomWidth(f.customWidth || 1200); setCustomHeight(f.customHeight || 1800) }
+    setFavMenuOpen(false)
+  }
+
+  const deleteFavorite = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation()
+    setFavorites((prev) => prev.filter((f) => f.id !== id))
+    try { await fetchWithAuth(`/api/favorites/${id}`, token, { method: 'DELETE' }) } catch {}
+  }
+
+  const varDoneCount = varJobs.filter((j) => j.done || j.failed).length
+  const varAllDone = varJobs.length > 0 && varJobs.every((j) => j.done || j.failed)
+
   const activeItem = status === 'completed' && outputUrl
     ? { url: outputUrl, width: pendingGenInfo?.width ?? getFormatDimensions().width, height: pendingGenInfo?.height ?? getFormatDimensions().height, productName }
     : displayedImage
@@ -346,6 +501,38 @@ export default function QuickSetPage() {
 
           {/* Left column — form */}
           <div className="w-full lg:w-[420px] shrink-0 bg-surface border border-line rounded-2xl p-5 space-y-4">
+
+            {/* Favori ayarlar (madde 27) — kaydet + uygula (DB, cihazlar arası) */}
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <button
+                  onClick={() => setFavMenuOpen((v) => !v)}
+                  className="w-full h-8 flex items-center justify-between gap-1.5 px-2.5 rounded-xl bg-elevated border border-line text-xs text-ink-muted hover:border-line-strong transition"
+                >
+                  <span className="flex items-center gap-1.5 min-w-0"><Star size={12} className="text-brand-hi shrink-0" /><span className="truncate">{language === 'tr' ? 'Favori uygula' : 'Apply favorite'}</span></span>
+                  <span className="text-ink-faint tabular-nums">{favorites.length}</span>
+                </button>
+                {favMenuOpen && (
+                  <div className="absolute z-20 mt-1 w-full max-h-56 overflow-y-auto rounded-xl bg-surface border border-line shadow-[var(--shadow-pop)] py-1">
+                    {favorites.length === 0 ? (
+                      <p className="px-3 py-2 text-[11px] text-ink-faint">{language === 'tr' ? 'Kayıtlı favori yok' : 'No saved favorites'}</p>
+                    ) : favorites.map((f) => (
+                      <div key={f.id} className="flex items-center group hover:bg-white/5">
+                        <button onClick={() => applyFavorite(f)} className="flex-1 text-left px-3 py-1.5 text-xs text-ink truncate">{f.name}</button>
+                        <button onClick={(e) => deleteFavorite(f.id, e)} className="px-2 py-1.5 text-ink-faint hover:text-danger opacity-0 group-hover:opacity-100 transition"><Trash2 size={12} /></button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <button
+                onClick={saveFavorite}
+                title={language === 'tr' ? 'Mevcut ayarları favori kaydet' : 'Save current settings'}
+                className="h-8 px-2.5 flex items-center gap-1.5 rounded-xl bg-elevated border border-line text-xs text-ink-muted hover:border-brand/40 hover:text-brand-hi transition"
+              >
+                <Save size={12} /> {language === 'tr' ? 'Kaydet' : 'Save'}
+              </button>
+            </div>
 
             {/* Rol-etiketli referanslar (Madde 4) */}
             <div className="space-y-3">
@@ -444,6 +631,25 @@ export default function QuickSetPage() {
               </div>
             </div>
 
+            {/* Çekim tipi (madde 22) — flat lay = üstten, ürün-only */}
+            <div>
+              <label className="block text-sm font-medium text-ink-muted mb-1.5">{language === 'tr' ? 'Çekim Tipi' : 'Shot Type'}</label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => setShotType('normal')}
+                  className={cn('py-2 rounded-xl text-xs font-medium transition-colors', shotType === 'normal' ? 'bg-brand text-white' : 'bg-elevated border border-line text-ink-muted hover:border-line-strong')}
+                >
+                  {language === 'tr' ? 'Normal' : 'Normal'}
+                </button>
+                <button
+                  onClick={() => setShotType('flatlay')}
+                  className={cn('py-2 rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5', shotType === 'flatlay' ? 'bg-brand text-white' : 'bg-elevated border border-line text-ink-muted hover:border-line-strong')}
+                >
+                  <LayoutGrid size={12} /> {language === 'tr' ? 'Flat Lay (üstten)' : 'Flat Lay (top-down)'}
+                </button>
+              </div>
+            </div>
+
             {/* Format */}
             <FormatSelector
               selectedFormat={selectedFormat}
@@ -471,13 +677,30 @@ export default function QuickSetPage() {
               </div>
             </div>
 
+            {/* Varyasyon (madde 15) — 4 alternatif */}
+            <button
+              onClick={() => setVariationsOn((v) => !v)}
+              className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-elevated border border-line hover:border-line-strong transition"
+            >
+              <span className="flex items-center gap-2 text-xs font-medium text-ink-muted">
+                <LayoutGrid size={13} className="text-brand-hi" />
+                {language === 'tr' ? '4 alternatif üret' : 'Generate 4 variations'}
+              </span>
+              <span className="flex items-center gap-2">
+                {variationsOn && <span className="text-[10px] text-warn tabular-nums">{Math.round(QUALITY_COSTS[quality] * VAR_COUNT * 100) / 100} K</span>}
+                <span className={cn('relative w-8 h-[18px] rounded-full transition-colors', variationsOn ? 'bg-brand' : 'bg-white/10')}>
+                  <span className={cn('absolute top-0.5 w-3.5 h-3.5 rounded-full bg-white transition-all', variationsOn ? 'left-[15px]' : 'left-0.5')} />
+                </span>
+              </span>
+            </button>
+
             {/* Generate */}
             <button
-              onClick={handleGenerate}
-              disabled={!productName.trim() || loading || status === 'processing'}
+              onClick={variationsOn ? handleGenerateVariations : handleGenerate}
+              disabled={!productName.trim() || loading || status === 'processing' || (varMode && !varAllDone)}
               className="w-full py-2.5 bg-brand hover:bg-brand-lo disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition flex items-center justify-center gap-2 text-sm"
             >
-              {loading || status === 'processing' ? (
+              {loading || status === 'processing' || (varMode && !varAllDone) ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                   {t.common.loading}
@@ -486,7 +709,7 @@ export default function QuickSetPage() {
                 <>
                   <Sparkles size={16} />
                   {t.studio.quickSet.generateButton}
-                  <span className="text-warn text-xs ml-1">({QUALITY_COSTS[quality]} K)</span>
+                  <span className="text-warn text-xs ml-1">({variationsOn ? Math.round(QUALITY_COSTS[quality] * VAR_COUNT * 100) / 100 : QUALITY_COSTS[quality]} K)</span>
                 </>
               )}
             </button>
@@ -502,7 +725,49 @@ export default function QuickSetPage() {
               </div>
             )}
 
+            {/* Varyasyon grid (madde 15) — 2x2, her karede büyüt + indir + baz al */}
+            {varMode && (
+              <div className="border border-line rounded-2xl overflow-hidden bg-canvas">
+                <div className="flex items-center justify-between px-4 py-2 border-b border-line-soft">
+                  <div className="flex items-center gap-2">
+                    {!varAllDone ? (
+                      <>
+                        <span className="relative flex h-2 w-2"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-hi opacity-75" /><span className="relative inline-flex rounded-full h-2 w-2 bg-brand" /></span>
+                        <span className="text-xs text-ink-muted">{varDoneCount}/{varJobs.length} {language === 'tr' ? 'alternatif üretildi' : 'variations ready'}</span>
+                      </>
+                    ) : (
+                      <span className="text-xs text-ink-muted">{language === 'tr' ? '4 alternatif hazır — birini baz alıp yeniden üretebilirsiniz' : '4 variations ready'}</span>
+                    )}
+                  </div>
+                  {varAllDone && (
+                    <button onClick={exitVariations} className="px-2 py-1 rounded-lg text-xs text-ink-faint hover:text-ink-muted hover:bg-white/5 transition h-7">{t.studio.quickSet.newImage}</button>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2 p-3">
+                  {varJobs.map((j, idx) => (
+                    <div key={j.jobId} className="relative rounded-lg overflow-hidden bg-elevated border border-line" style={{ aspectRatio: `${varPending?.width ?? 2}/${varPending?.height ?? 3}` }}>
+                      {j.url ? (
+                        <>
+                          <img src={j.url} alt="" onClick={() => { setLightboxImage(j.url); setLightboxIndex(null) }} className="w-full h-full object-cover cursor-zoom-in" />
+                          <div className="absolute bottom-1.5 right-1.5 flex gap-1">
+                            <button onClick={() => reviseVariation(j)} title={language === 'tr' ? 'Bunu baz al' : 'Use as base'} className="w-6 h-6 rounded-md bg-black/70 hover:bg-black/90 flex items-center justify-center text-white"><Wand2 size={12} /></button>
+                            <a href={j.url} download={`alternatif-${idx + 1}.jpg`} className="w-6 h-6 rounded-md bg-black/70 hover:bg-black/90 flex items-center justify-center text-white"><Download size={12} /></a>
+                          </div>
+                        </>
+                      ) : j.failed ? (
+                        <div className="w-full h-full flex items-center justify-center text-danger text-xs">{t.studio.mannequin.failed}</div>
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center"><Loader2 size={20} className="text-brand-hi animate-spin" /></div>
+                      )}
+                      <span className="absolute top-1 left-1 text-[10px] px-1.5 py-0.5 rounded bg-black/60 text-white">{idx + 1}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Image viewer */}
+            {!varMode && (
             <div className="border border-line rounded-2xl overflow-hidden bg-canvas">
 
               {/* Toolbar */}
@@ -640,6 +905,7 @@ export default function QuickSetPage() {
                 </div>
               )}
             </div>
+            )}
 
             {/* History grid */}
             {sessionHistory.length > 0 && (

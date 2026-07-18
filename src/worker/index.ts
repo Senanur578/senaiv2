@@ -52,7 +52,6 @@ async function processTask(name: string, data: any) {
   if (name === 'mannequin') return processMannequin(job)
   if (name === 'trendyol_set') return processTrendyolSet(job)
   if (name === 'ecommerce') return processQuickSet(job)
-  if (name === 'remove_bg') return processQuickSet(job)
   throw new Error(`Bilinmeyen iş tipi: ${name}`)
 }
 

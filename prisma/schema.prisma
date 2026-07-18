@@ -304,3 +304,21 @@ model RateLimitWindow {
   @@id([key, windowStart])
   @@index([windowStart])
 }
+
+// Madde 27 — favori ayar kombinasyonu (kullanıcıya bağlı, cihazlar arası). Sadece üretim ayarları; ödeme/kredi ile ilgisi yok.
+model FavoriteSetting {
+  id           String   @id @default(cuid())
+  userId       String
+  name         String
+  style        String   @default("marketplace")
+  background   String   @default("white")
+  quality      String   @default("1k")
+  format       String   @default("trendyol")
+  shotType     String   @default("normal")
+  customWidth  Int      @default(1200)
+  customHeight Int      @default(1800)
+  prompt       String   @default("")
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+}

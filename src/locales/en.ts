@@ -49,13 +49,11 @@ export const en: Translations = {
     quickActions: {
       quickSet: { label: 'Quick Image Generation', desc: 'Single image with prompt', cost: '0.1 credits' },
       mannequin: { label: 'Mannequin Set', desc: '6 poses × mannequin', cost: '2 credits' },
-      removeBg: { label: 'Remove Background', desc: 'Single image', cost: '0.2 credits' },
       ecommerce: { label: 'E-Commerce Shoot', desc: 'Professional set', cost: '1 credit' },
     },
     typeLabels: {
       quick_set: 'Quick Set',
       mannequin_set: 'Mannequin Set',
-      remove_bg: 'Remove BG',
       ecommerce: 'E-Commerce',
     },
   },
@@ -74,12 +72,6 @@ export const en: Translations = {
         desc: 'See your products on realistic mannequin models. 6 different styles and poses.',
         cost: '2 credits / set',
         badge: null,
-      },
-      removeBg: {
-        label: 'Remove Background',
-        desc: 'Remove the background from your product image. Clean white or transparent.',
-        cost: '0.2 credits / image',
-        badge: 'Fast',
       },
       ecommerce: {
         label: 'E-Commerce Shoot',
@@ -192,17 +184,6 @@ export const en: Translations = {
       emptyState: 'Generated images will appear here',
       poseNames: ['White BG Front', 'White BG 45°', 'Back View', 'Detail Shot', 'Flat Lay', 'Lifestyle'],
     },
-    removeBg: {
-      title: 'Remove Background',
-      subtitle: 'Remove the background from your product image',
-      uploadHint: 'Drag or click to upload',
-      maxSize: 'Max 10MB',
-      processButton: 'Remove Background (0.2 Credits)',
-      processing: 'Removing background...',
-      resultTitle: 'Result',
-      newImage: 'New Image',
-      emptyState: 'Result will appear here',
-    },
     mannequinForm: {
       title: 'Create New Mannequin',
       uploadPhoto: 'Upload existing mannequin photo (optional)',
@@ -239,6 +220,11 @@ export const en: Translations = {
     title: 'History',
     empty: 'No generations yet',
     credit: 'credits',
+    reviseFrom: 'Regenerate from this',
+    downloadVersion: 'Download this version',
+    revisionOne: 'revision',
+    revisionMany: 'revisions',
+    revisedBadge: 'Revision',
     status: {
       completed: 'Completed',
       failed: 'Failed',
@@ -247,7 +233,6 @@ export const en: Translations = {
     typeLabels: {
       quick_set: 'Quick Set',
       mannequin_set: 'Mannequin Set',
-      remove_bg: 'Remove BG',
       ecommerce: 'E-Commerce',
     },
   },
