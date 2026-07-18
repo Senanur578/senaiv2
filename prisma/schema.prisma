@@ -26,6 +26,7 @@ model User {
   lastLoginAt    DateTime?
   lastLoginIp    String?
   termsAcceptedAt DateTime?
+  fullName       String?
   createdAt      DateTime            @default(now())
   updatedAt      DateTime  @updatedAt
   ActivityLog    ActivityLog[]
@@ -36,6 +37,42 @@ model User {
   Payment        Payment[]
   Subscription   Subscription?
   UserSession    UserSession[]
+  Purchase       Purchase[]
+}
+
+model CreditPackage {
+  id        String     @id @default(cuid())
+  name      String
+  credits   Int
+  priceTRY  Int
+  isActive  Boolean    @default(true)
+  sortOrder Int        @default(0)
+  highlight Boolean    @default(false)
+  Purchase  Purchase[]
+}
+
+enum PurchaseStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model Purchase {
+  id              String         @id @default(cuid())
+  userId          String
+  packageId       String
+  credits         Int
+  amountTRY       Int
+  status          PurchaseStatus @default(PENDING)
+  iyzicoToken     String?
+  iyzicoPaymentId String?
+  conversationId  String?
+  buyerSnapshot   Json?
+  createdAt       DateTime       @default(now())
+  paidAt          DateTime?
+  CreditPackage   CreditPackage  @relation(fields: [packageId], references: [id])
+  User            User           @relation(fields: [userId], references: [id])
 }
 
 model Generation {

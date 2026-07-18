@@ -115,6 +115,12 @@
       "namedRegex": "^/api/mannequins/analyze(?:/)?$"
     },
     {
+      "page": "/api/packages",
+      "regex": "^/api/packages(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/packages(?:/)?$"
+    },
+    {
       "page": "/api/test-imagen",
       "regex": "^/api/test\\-imagen(?:/)?$",
       "routeKeys": {},
@@ -131,6 +137,12 @@
       "regex": "^/favicon\\.ico(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/favicon\\.ico(?:/)?$"
+    },
+    {
+      "page": "/hakkimizda",
+      "regex": "^/hakkimizda(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/hakkimizda(?:/)?$"
     },
     {
       "page": "/history",

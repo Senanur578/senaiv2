@@ -22,7 +22,17 @@ import { LogoMark } from '@/components/layout/DashboardLayout'
 import { ButtonLink } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
+import { PaymentBar } from '@/components/legal/PaymentBar'
 import { cn } from '@/lib/cn'
+
+interface CreditPackage {
+  id: string
+  name: string
+  credits: number
+  priceTRY: number
+  highlight: boolean
+}
+const fmtTRY = (kurus: number) => `₺${(kurus / 100).toLocaleString('tr-TR')}`
 
 // Public karşılama/tanıtım anasayfası — tüm e-ticaret satıcılarına yönelik.
 const CONTENT = {
@@ -71,9 +81,9 @@ const CONTENT = {
     pricingTitle: 'Basit, kredi bazlı fiyatlandırma',
     pricingSubtitle: 'Sadece ürettiğiniz kadar ödeyin. Her üretimden önce maliyet net gösterilir.',
     plans: [
-      { name: 'Başlangıç', price: '₺99', credits: 50, popular: false, features: ['50 kredi', 'Tüm üretim türleri', 'ZIP indirme'] },
-      { name: 'Standart', price: '₺249', credits: 150, popular: true, features: ['150 kredi', 'Öncelikli üretim', 'Çoklu referans', 'ZIP indirme'] },
-      { name: 'Pro', price: '₺699', credits: 500, popular: false, features: ['500 kredi', 'Öncelikli üretim', 'Tüm özellikler', 'Toplu indirme'] },
+      { name: 'Başlangıç', price: '₺249', credits: 50, popular: false, features: ['50 kredi', 'Tüm üretim türleri', 'ZIP indirme'] },
+      { name: 'Pro', price: '₺599', credits: 150, popular: true, features: ['150 kredi', 'Öncelikli üretim', 'Çoklu referans', 'ZIP indirme'] },
+      { name: 'Stüdyo', price: '₺1.299', credits: 400, popular: false, features: ['400 kredi', 'Öncelikli üretim', 'Tüm özellikler', 'Toplu indirme'] },
     ],
     perCredit: 'kredi',
     choosePlan: 'Başla',
@@ -135,9 +145,9 @@ const CONTENT = {
     pricingTitle: 'Simple, credit-based pricing',
     pricingSubtitle: 'Pay only for what you generate. Cost is always shown before generation.',
     plans: [
-      { name: 'Starter', price: '₺99', credits: 50, popular: false, features: ['50 credits', 'All generation types', 'ZIP download'] },
-      { name: 'Standard', price: '₺249', credits: 150, popular: true, features: ['150 credits', 'Priority generation', 'Multi reference', 'ZIP download'] },
-      { name: 'Pro', price: '₺699', credits: 500, popular: false, features: ['500 credits', 'Priority generation', 'All features', 'Bulk download'] },
+      { name: 'Başlangıç', price: '₺249', credits: 50, popular: false, features: ['50 credits', 'All generation types', 'ZIP download'] },
+      { name: 'Pro', price: '₺599', credits: 150, popular: true, features: ['150 credits', 'Priority generation', 'Multi reference', 'ZIP download'] },
+      { name: 'Stüdyo', price: '₺1.299', credits: 400, popular: false, features: ['400 credits', 'Priority generation', 'All features', 'Bulk download'] },
     ],
     perCredit: 'credits',
     choosePlan: 'Start',
@@ -169,12 +179,33 @@ export default function Home() {
   const c = CONTENT[language]
   const [loggedIn, setLoggedIn] = useState(false)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
+  const [packages, setPackages] = useState<CreditPackage[]>([])
 
   useEffect(() => {
     setLoggedIn(!!localStorage.getItem('ps_token'))
+    fetch('/api/packages')
+      .then((r) => r.json())
+      .then((d) => setPackages(d.packages ?? []))
+      .catch(() => {})
   }, [])
 
   const primaryHref = loggedIn ? '/dashboard' : '/register'
+
+  // Paket özelliklerini dilden + krediye göre üret (DB'de metin yok).
+  const featuresFor = (pkg: CreditPackage): string[] =>
+    language === 'tr'
+      ? [
+          `${pkg.credits} kredi`,
+          'Tüm üretim türleri',
+          pkg.highlight ? 'Öncelikli üretim' : 'ZIP indirme',
+          ...(pkg.highlight ? ['Çoklu referans', 'ZIP indirme'] : []),
+        ]
+      : [
+          `${pkg.credits} credits`,
+          'All generation types',
+          pkg.highlight ? 'Priority generation' : 'ZIP download',
+          ...(pkg.highlight ? ['Multi reference', 'ZIP download'] : []),
+        ]
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
@@ -299,43 +330,48 @@ export default function Home() {
           <p className="mt-3 text-ink-muted max-w-2xl mx-auto">{c.pricingSubtitle}</p>
         </div>
         <div className="grid md:grid-cols-3 gap-6 items-start">
-          {c.plans.map((p) => (
-            <Card
-              key={p.name}
-              className={cn('p-7 relative', p.popular && 'border-brand/60 shadow-[var(--shadow-glow)]')}
-            >
-              {p.popular && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <Badge tone="brand" className="bg-brand text-white border-brand">
-                    <Star size={11} /> {c.popular}
-                  </Badge>
-                </div>
-              )}
-              <h3 className="text-lg font-bold mb-1">{p.name}</h3>
-              <div className="flex items-end gap-1 mt-3">
-                <span className="text-3xl font-bold">{p.price}</span>
-              </div>
-              <div className="flex items-center gap-1.5 mt-2">
-                <Zap size={14} className="text-warn" />
-                <span className="text-warn text-sm font-medium">{p.credits} {c.perCredit}</span>
-              </div>
-              <ul className="space-y-3 my-6">
-                {p.features.map((f) => (
-                  <li key={f} className="flex items-center gap-2 text-sm text-ink-muted">
-                    <Check size={14} className="text-ok flex-shrink-0" />
-                    {f}
-                  </li>
-                ))}
-              </ul>
-              <ButtonLink
-                href={loggedIn ? '/pricing' : '/register'}
-                variant={p.popular ? 'primary' : 'secondary'}
-                className="w-full"
+          {(packages.length ? packages : c.plans.map((p, i) => ({ id: String(i), name: p.name, credits: p.credits, priceTRY: 0, highlight: p.popular, _static: p }))).map((p: any) => {
+            const isPkg = !p._static
+            const price = isPkg ? fmtTRY(p.priceTRY) : p._static.price
+            const features = isPkg ? featuresFor(p) : p._static.features
+            return (
+              <Card
+                key={p.id ?? p.name}
+                className={cn('p-7 relative', p.highlight && 'border-brand/60 shadow-[var(--shadow-glow)]')}
               >
-                {c.choosePlan}
-              </ButtonLink>
-            </Card>
-          ))}
+                {p.highlight && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                    <Badge tone="brand" className="bg-brand text-white border-brand">
+                      <Star size={11} /> {c.popular}
+                    </Badge>
+                  </div>
+                )}
+                <h3 className="text-lg font-bold mb-1">{p.name}</h3>
+                <div className="flex items-end gap-1 mt-3">
+                  <span className="text-3xl font-bold">{price}</span>
+                </div>
+                <div className="flex items-center gap-1.5 mt-2">
+                  <Zap size={14} className="text-warn" />
+                  <span className="text-warn text-sm font-medium">{p.credits} {c.perCredit}</span>
+                </div>
+                <ul className="space-y-3 my-6">
+                  {features.map((f: string) => (
+                    <li key={f} className="flex items-center gap-2 text-sm text-ink-muted">
+                      <Check size={14} className="text-ok flex-shrink-0" />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+                <ButtonLink
+                  href={loggedIn ? '/pricing' : '/register'}
+                  variant={p.highlight ? 'primary' : 'secondary'}
+                  className="w-full"
+                >
+                  {c.choosePlan}
+                </ButtonLink>
+              </Card>
+            )
+          })}
         </div>
       </section>
 
@@ -406,6 +442,7 @@ export default function Home() {
             <ul className="space-y-2 text-sm">
               <li><a href="#features" className="text-ink-muted hover:text-ink transition">{language === 'tr' ? 'Özellikler' : 'Features'}</a></li>
               <li><a href="#pricing" className="text-ink-muted hover:text-ink transition">{language === 'tr' ? 'Fiyatlar' : 'Pricing'}</a></li>
+              <li><Link href="/hakkimizda" className="text-ink-muted hover:text-ink transition">{language === 'tr' ? 'Hakkımızda' : 'About'}</Link></li>
               <li><Link href="/login" className="text-ink-muted hover:text-ink transition">{c.navLabels.login}</Link></li>
               <li><Link href="/register" className="text-ink-muted hover:text-ink transition">{c.navLabels.signup}</Link></li>
             </ul>
@@ -422,6 +459,11 @@ export default function Home() {
                 </li>
               ))}
             </ul>
+          </div>
+        </div>
+        <div className="border-t border-line">
+          <div className="max-w-6xl mx-auto px-5 py-6">
+            <PaymentBar />
           </div>
         </div>
         <div className="border-t border-line">
