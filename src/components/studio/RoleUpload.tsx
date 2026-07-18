@@ -3,6 +3,7 @@
 import { useCallback } from 'react'
 import { useDropzone } from 'react-dropzone'
 import { Upload, X } from 'lucide-react'
+import { cn } from '@/lib/cn'
 
 // Madde 4 — rol-etiketli tek-görsel yükleme alanı. Ürün / Model / Sahne için ayrı ayrı kullanılır.
 export function RoleUpload({ file, onFile, onClear, title, hint, accent, badge }: {
@@ -21,29 +22,39 @@ export function RoleUpload({ file, onFile, onClear, title, hint, accent, badge }
   return (
     <div>
       <div className="flex items-center gap-1.5 mb-0.5">
-        <label className="text-xs font-semibold text-gray-200">{title}</label>
-        {badge && <span className={`text-[9px] px-1.5 py-0.5 rounded-full ${accent ? 'bg-purple-500/15 text-purple-300' : 'bg-white/5 text-zinc-500'}`}>{badge}</span>}
+        <label className="text-xs font-semibold text-ink">{title}</label>
+        {badge && (
+          <span className={cn(
+            'text-[9px] px-1.5 py-0.5 rounded-full',
+            accent ? 'bg-brand/15 text-brand-hi' : 'bg-white/5 text-ink-faint',
+          )}>
+            {badge}
+          </span>
+        )}
       </div>
-      <p className="text-[10.5px] text-zinc-500 mb-1.5 leading-snug">{hint}</p>
+      <p className="text-[10.5px] text-ink-faint mb-1.5 leading-snug">{hint}</p>
       {!file ? (
         <div
           {...getRootProps()}
-          className={`border border-dashed rounded-xl py-2.5 px-3 text-center cursor-pointer transition min-h-[58px] flex flex-col items-center justify-center ${
-            isDragActive ? 'border-purple-500 bg-purple-500/10' : accent ? 'border-purple-500/25 hover:border-purple-500/45' : 'border-white/10 hover:border-white/20'
-          }`}
+          className={cn(
+            'border border-dashed rounded-xl py-2.5 px-3 text-center cursor-pointer transition-all duration-150 min-h-[58px] flex flex-col items-center justify-center',
+            isDragActive
+              ? 'border-brand bg-brand/10'
+              : accent ? 'border-brand/25 hover:border-brand/45' : 'border-line hover:border-line-strong',
+          )}
         >
           <input {...getInputProps()} />
-          <Upload size={14} className="text-gray-600 mb-0.5" />
-          <p className="text-[11px] text-gray-500">Yükle veya sürükle</p>
+          <Upload size={14} className="text-ink-faint mb-0.5" />
+          <p className="text-[11px] text-ink-muted">Yükle veya sürükle</p>
         </div>
       ) : (
         <div className="relative group w-16 h-16">
-          <img src={URL.createObjectURL(file)} alt="" className="w-full h-full object-cover rounded-lg" />
+          <img src={URL.createObjectURL(file)} alt="" className="w-full h-full object-cover rounded-lg border border-line" />
           <button
             onClick={onClear}
-            className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-[#1a1a1a] border border-white/15 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
+            className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-overlay border border-line-strong rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
           >
-            <X size={10} className="text-gray-300" />
+            <X size={10} className="text-ink-muted" />
           </button>
         </div>
       )}

@@ -14,6 +14,7 @@ import { ReviseModal } from '@/components/studio/ReviseModal'
 import { ImageLightbox } from '@/components/ui/ImageLightbox'
 import { FormatSelector } from '@/components/studio/FormatSelector'
 import { IMAGE_FORMATS, ImageFormat, getClosestAspectRatio } from '@/lib/imageFormats'
+import { cn } from '@/lib/cn'
 
 const QUALITY_OPTIONS = ['draft', '1k', '2k', '4k'] as const
 type QualityOption = typeof QUALITY_OPTIONS[number]
@@ -52,29 +53,30 @@ function RoleUpload({ file, onFile, onClear, title, hint, accent, badge }: {
   return (
     <div>
       <div className="flex items-center gap-1.5 mb-0.5">
-        <label className="text-xs font-semibold text-gray-200">{title}</label>
-        {badge && <span className={`text-[9px] px-1.5 py-0.5 rounded-full ${accent ? 'bg-purple-500/15 text-purple-300' : 'bg-white/5 text-zinc-500'}`}>{badge}</span>}
+        <label className="text-xs font-semibold text-ink">{title}</label>
+        {badge && <span className={cn('text-[9px] px-1.5 py-0.5 rounded-full', accent ? 'bg-brand/15 text-brand-hi' : 'bg-white/5 text-ink-faint')}>{badge}</span>}
       </div>
-      <p className="text-[10.5px] text-zinc-500 mb-1.5 leading-snug">{hint}</p>
+      <p className="text-[10.5px] text-ink-faint mb-1.5 leading-snug">{hint}</p>
       {!file ? (
         <div
           {...getRootProps()}
-          className={`border border-dashed rounded-xl py-2.5 px-3 text-center cursor-pointer transition min-h-[58px] flex flex-col items-center justify-center ${
-            isDragActive ? 'border-purple-500 bg-purple-500/10' : accent ? 'border-purple-500/25 hover:border-purple-500/45' : 'border-white/10 hover:border-white/20'
-          }`}
+          className={cn(
+            'border border-dashed rounded-xl py-2.5 px-3 text-center cursor-pointer transition min-h-[58px] flex flex-col items-center justify-center',
+            isDragActive ? 'border-brand bg-brand/10' : accent ? 'border-brand/25 hover:border-brand/45' : 'border-line hover:border-line-strong',
+          )}
         >
           <input {...getInputProps()} />
-          <Upload size={14} className="text-gray-600 mb-0.5" />
-          <p className="text-[11px] text-gray-500">Yükle veya sürükle</p>
+          <Upload size={14} className="text-ink-faint mb-0.5" />
+          <p className="text-[11px] text-ink-muted">Yükle veya sürükle</p>
         </div>
       ) : (
         <div className="relative group w-16 h-16">
-          <img src={URL.createObjectURL(file)} alt="" className="w-full h-full object-cover rounded-lg" />
+          <img src={URL.createObjectURL(file)} alt="" className="w-full h-full object-cover rounded-lg border border-line" />
           <button
             onClick={onClear}
-            className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-[#1a1a1a] border border-white/15 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
+            className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-overlay border border-line-strong rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
           >
-            <X size={10} className="text-gray-300" />
+            <X size={10} className="text-ink-muted" />
           </button>
         </div>
       )}
@@ -315,18 +317,18 @@ export default function QuickSetPage() {
   return (
     <>
       {showCreditModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50">
-          <div className="bg-[#111] border border-white/10 rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl">
-            <div className="w-12 h-12 rounded-2xl bg-yellow-500/10 border border-yellow-500/15 flex items-center justify-center mx-auto mb-4">
-              <AlertCircle size={22} className="text-yellow-400" />
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-surface border border-line rounded-2xl p-8 max-w-sm w-full text-center shadow-[var(--shadow-pop)]">
+            <div className="w-12 h-12 rounded-2xl bg-warn/10 border border-warn/20 flex items-center justify-center mx-auto mb-4">
+              <AlertCircle size={22} className="text-warn" />
             </div>
-            <h3 className="text-white font-semibold text-base mb-2">{t.credits.insufficient}</h3>
-            <p className="text-gray-400 text-sm mb-6 leading-relaxed">{t.credits.insufficientDesc}</p>
+            <h3 className="text-ink font-semibold text-base mb-2">{t.credits.insufficient}</h3>
+            <p className="text-ink-muted text-sm mb-6 leading-relaxed">{t.credits.insufficientDesc}</p>
             <div className="flex gap-2">
-              <button onClick={() => setShowCreditModal(false)} className="flex-1 border border-white/10 text-gray-400 py-2.5 rounded-lg text-sm hover:border-white/20 hover:text-white transition">
+              <button onClick={() => setShowCreditModal(false)} className="flex-1 border border-line text-ink-muted py-2.5 rounded-xl text-sm hover:border-line-strong hover:text-ink transition">
                 {t.common.cancel}
               </button>
-              <button onClick={() => router.push('/pricing')} className="flex-1 bg-purple-600 hover:bg-purple-500 text-white py-2.5 rounded-lg text-sm font-semibold transition">
+              <button onClick={() => router.push('/pricing')} className="flex-1 bg-brand hover:bg-brand-lo text-white py-2.5 rounded-xl text-sm font-semibold transition">
                 {t.credits.buyButton}
               </button>
             </div>
@@ -336,14 +338,14 @@ export default function QuickSetPage() {
 
       <div>
         <div className="mb-4">
-          <h1 className="text-xl font-semibold text-white">{t.studio.quickSet.title}</h1>
-          <p className="text-zinc-400 text-sm mt-0.5">{t.studio.quickSet.subtitle}</p>
+          <h1 className="text-xl font-semibold text-ink tracking-tight">{t.studio.quickSet.title}</h1>
+          <p className="text-ink-muted text-sm mt-0.5">{t.studio.quickSet.subtitle}</p>
         </div>
 
-        <div className="flex gap-5 items-start">
+        <div className="flex flex-col lg:flex-row gap-5 items-start">
 
           {/* Left column — form */}
-          <div className="w-[420px] shrink-0 bg-zinc-900/40 border border-white/10 rounded-2xl p-5 space-y-4">
+          <div className="w-full lg:w-[420px] shrink-0 bg-surface border border-line rounded-2xl p-5 space-y-4">
 
             {/* Rol-etiketli referanslar (Madde 4) */}
             <div className="space-y-3">
@@ -373,7 +375,7 @@ export default function QuickSetPage() {
                 badge="opsiyonel"
               />
               {(modelFile || sceneFile) && !productFile && (
-                <p className="text-[10.5px] text-yellow-500/80 leading-snug">
+                <p className="text-[10.5px] text-warn/90 leading-snug">
                   Model/sahne referansı ürün görseliyle birlikte çalışır — en iyi sonuç için bir ürün görseli de ekleyin.
                 </p>
               )}
@@ -381,22 +383,22 @@ export default function QuickSetPage() {
 
             {/* Product name */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1.5">{t.studio.quickSet.productName} <span className="text-red-500">*</span></label>
+              <label className="block text-sm font-medium text-ink-muted mb-1.5">{t.studio.quickSet.productName} <span className="text-danger">*</span></label>
               <input
                 value={productName}
                 onChange={(e) => setProductName(e.target.value)}
-                className="w-full h-9 bg-zinc-900 border border-white/10 focus:border-purple-500/50 rounded-lg px-3 text-white text-sm placeholder-zinc-600 focus:outline-none transition"
+                className="w-full h-9 bg-elevated border border-line focus:border-brand/70 focus:ring-2 focus:ring-brand/25 rounded-xl px-3 text-ink text-sm placeholder:text-ink-faint focus:outline-none transition"
                 placeholder={t.studio.quickSet.productNamePlaceholder}
               />
             </div>
 
             {/* Prompt */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1.5">{t.studio.quickSet.prompt}</label>
+              <label className="block text-sm font-medium text-ink-muted mb-1.5">{t.studio.quickSet.prompt}</label>
               <textarea
                 value={customPrompt}
                 onChange={(e) => setCustomPrompt(e.target.value)}
-                className="w-full bg-zinc-900 border border-white/10 focus:border-purple-500/50 rounded-lg px-3 py-2 text-white text-sm placeholder-zinc-600 focus:outline-none transition resize-none"
+                className="w-full bg-elevated border border-line focus:border-brand/70 focus:ring-2 focus:ring-brand/25 rounded-xl px-3 py-2 text-ink text-sm placeholder:text-ink-faint focus:outline-none transition resize-none"
                 style={{ minHeight: 110, maxHeight: 160 }}
                 placeholder={t.studio.quickSet.promptPlaceholder}
               />
@@ -412,13 +414,13 @@ export default function QuickSetPage() {
 
             {/* Stil (madde 1) */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1.5">Stil</label>
+              <label className="block text-sm font-medium text-ink-muted mb-1.5">Stil</label>
               <div className="grid grid-cols-4 gap-2">
                 {STYLE_OPTIONS.map((s) => (
                   <button
                     key={s.id}
                     onClick={() => setStyleType(s.id)}
-                    className={`py-2 rounded-lg text-xs font-medium transition-colors ${styleType === s.id ? 'bg-purple-600 text-white' : 'bg-zinc-900 border border-white/10 text-gray-400 hover:border-white/20'}`}
+                    className={cn('py-2 rounded-xl text-xs font-medium transition-colors', styleType === s.id ? 'bg-brand text-white' : 'bg-elevated border border-line text-ink-muted hover:border-line-strong')}
                   >
                     {s.label}
                   </button>
@@ -428,13 +430,13 @@ export default function QuickSetPage() {
 
             {/* Arka plan (madde 6) */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1.5">Arka Plan</label>
+              <label className="block text-sm font-medium text-ink-muted mb-1.5">Arka Plan</label>
               <div className="grid grid-cols-5 gap-1.5">
                 {BACKGROUND_OPTIONS.map((b) => (
                   <button
                     key={b.id}
                     onClick={() => setBackground(b.id)}
-                    className={`py-2 rounded-lg text-[11px] font-medium transition-colors ${background === b.id ? 'bg-purple-600 text-white' : 'bg-zinc-900 border border-white/10 text-gray-400 hover:border-white/20'}`}
+                    className={cn('py-2 rounded-xl text-[11px] font-medium transition-colors', background === b.id ? 'bg-brand text-white' : 'bg-elevated border border-line text-ink-muted hover:border-line-strong')}
                   >
                     {b.label}
                   </button>
@@ -454,20 +456,16 @@ export default function QuickSetPage() {
 
             {/* Quality */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1.5">{t.studio.quickSet.quality}</label>
+              <label className="block text-sm font-medium text-ink-muted mb-1.5">{t.studio.quickSet.quality}</label>
               <div className="grid grid-cols-4 gap-2">
                 {QUALITY_OPTIONS.map((q) => (
                   <button
                     key={q}
                     onClick={() => setQuality(q)}
-                    className={`py-2 rounded-lg text-xs font-medium transition-colors ${
-                      quality === q
-                        ? 'bg-purple-600 text-white'
-                        : 'bg-zinc-900 border border-white/10 text-gray-400 hover:border-white/20'
-                    }`}
+                    className={cn('py-2 rounded-xl text-xs font-medium transition-colors', quality === q ? 'bg-brand text-white' : 'bg-elevated border border-line text-ink-muted hover:border-line-strong')}
                   >
                     {QUALITY_LABELS[q]}
-                    <div className="text-[10px] text-yellow-400 mt-0.5">{QUALITY_COSTS[q]} K</div>
+                    <div className="text-[10px] text-warn mt-0.5">{QUALITY_COSTS[q]} K</div>
                   </button>
                 ))}
               </div>
@@ -477,7 +475,7 @@ export default function QuickSetPage() {
             <button
               onClick={handleGenerate}
               disabled={!productName.trim() || loading || status === 'processing'}
-              className="w-full py-2.5 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition flex items-center justify-center gap-2 text-sm"
+              className="w-full py-2.5 bg-brand hover:bg-brand-lo disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition flex items-center justify-center gap-2 text-sm"
             >
               {loading || status === 'processing' ? (
                 <>
@@ -488,46 +486,46 @@ export default function QuickSetPage() {
                 <>
                   <Sparkles size={16} />
                   {t.studio.quickSet.generateButton}
-                  <span className="text-yellow-300 text-xs ml-1">({QUALITY_COSTS[quality]} K)</span>
+                  <span className="text-warn text-xs ml-1">({QUALITY_COSTS[quality]} K)</span>
                 </>
               )}
             </button>
           </div>
 
           {/* Right column — output */}
-          <div className="w-[520px] shrink-0 space-y-3">
+          <div className="w-full lg:w-[520px] shrink-0 space-y-3">
 
             {error && status !== 'failed' && (
-              <div className="flex items-center gap-2.5 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3">
-                <AlertCircle size={14} className="text-red-400 shrink-0" />
-                <p className="text-sm text-red-400">{error}</p>
+              <div className="flex items-center gap-2.5 bg-danger/10 border border-danger/25 rounded-xl px-4 py-3">
+                <AlertCircle size={14} className="text-danger shrink-0" />
+                <p className="text-sm text-danger">{error}</p>
               </div>
             )}
 
             {/* Image viewer */}
-            <div className="border border-white/10 rounded-2xl overflow-hidden bg-[#0a0a0a]">
+            <div className="border border-line rounded-2xl overflow-hidden bg-canvas">
 
               {/* Toolbar */}
               {(activeItem || status === 'processing' || status === 'failed') && (
-                <div className="flex items-center justify-between px-4 py-2 border-b border-white/[0.06]">
+                <div className="flex items-center justify-between px-4 py-2 border-b border-line-soft">
                   <div className="flex items-center gap-2 min-w-0">
                     {status === 'processing' ? (
                       <div className="flex items-center gap-2">
                         <span className="relative flex h-2 w-2">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75" />
-                          <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-500" />
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-hi opacity-75" />
+                          <span className="relative inline-flex rounded-full h-2 w-2 bg-brand" />
                         </span>
-                        <span className="text-xs text-gray-400">{t.studio.quickSet.processing}</span>
+                        <span className="text-xs text-ink-muted">{t.studio.quickSet.processing}</span>
                       </div>
                     ) : status === 'failed' ? (
                       <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
-                        <span className="text-xs text-gray-400">{t.studio.mannequin.failed}</span>
+                        <span className="w-2 h-2 rounded-full bg-danger shrink-0" />
+                        <span className="text-xs text-ink-muted">{t.studio.mannequin.failed}</span>
                       </div>
                     ) : activeItem ? (
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-xs text-gray-400">{t.studio.quickSet.currentGeneration}</span>
-                        <span className="text-[10px] text-gray-600 shrink-0 tabular-nums">{activeItem.width}×{activeItem.height}</span>
+                        <span className="text-xs text-ink-muted">{t.studio.quickSet.currentGeneration}</span>
+                        <span className="text-[10px] text-ink-faint shrink-0 tabular-nums">{activeItem.width}×{activeItem.height}</span>
                       </div>
                     ) : null}
                   </div>
@@ -535,7 +533,7 @@ export default function QuickSetPage() {
                     <div className="flex items-center gap-1 shrink-0 ml-3">
                       <button
                         onClick={() => setShowReviseModal(true)}
-                        className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium border border-purple-500/20 bg-purple-500/8 text-purple-300 hover:bg-purple-500/14 hover:border-purple-500/30 transition-colors h-7"
+                        className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border border-brand/20 bg-brand/10 text-brand-hi hover:bg-brand/20 hover:border-brand/30 transition-colors h-7"
                       >
                         <Wand2 size={10} />
                         {t.studio.quickSet.revise}
@@ -543,7 +541,7 @@ export default function QuickSetPage() {
                       <a
                         href={activeItem.url}
                         download="product-studio.jpg"
-                        className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-white/6 hover:bg-white/10 text-gray-300 hover:text-white transition-colors h-7"
+                        className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-ink-muted hover:text-ink transition-colors h-7"
                       >
                         <Download size={10} />
                         {t.common.download}
@@ -552,13 +550,13 @@ export default function QuickSetPage() {
                         onClick={handleExport}
                         disabled={exporting}
                         title="Trendyol / IG / Story / Banner boyutlarında zip indir"
-                        className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-white/6 hover:bg-white/10 text-gray-300 hover:text-white transition-colors h-7 disabled:opacity-50"
+                        className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-ink-muted hover:text-ink transition-colors h-7 disabled:opacity-50"
                       >
                         <Download size={10} />
                         {exporting ? '...' : 'Set indir'}
                       </button>
                       {status === 'completed' && (
-                        <button onClick={reset} className="px-2 py-1 rounded-md text-xs text-gray-600 hover:text-gray-400 hover:bg-white/4 transition-colors h-7">
+                        <button onClick={reset} className="px-2 py-1 rounded-lg text-xs text-ink-faint hover:text-ink-muted hover:bg-white/5 transition-colors h-7">
                           {t.studio.quickSet.newImage}
                         </button>
                       )}
@@ -568,40 +566,40 @@ export default function QuickSetPage() {
               )}
 
               {/* Image area */}
-              <div className="bg-[#080808] min-h-[200px]">
+              <div className="bg-canvas min-h-[200px]">
                 {status === 'idle' && !displayedImage && (
                   <div className="flex flex-col items-center text-center py-12 px-6">
-                    <div className="w-14 h-14 rounded-2xl bg-white/[0.025] border border-white/[0.06] flex items-center justify-center mb-4">
-                      <ImageIcon size={22} className="text-gray-700" />
+                    <div className="w-14 h-14 rounded-2xl bg-elevated border border-line flex items-center justify-center mb-4">
+                      <ImageIcon size={22} className="text-ink-faint" />
                     </div>
-                    <p className="text-sm text-gray-500 font-medium">{t.studio.quickSet.emptyState}</p>
-                    <p className="text-xs text-gray-700 mt-1.5 max-w-xs leading-relaxed">{t.studio.quickSet.emptyHint}</p>
+                    <p className="text-sm text-ink-muted font-medium">{t.studio.quickSet.emptyState}</p>
+                    <p className="text-xs text-ink-faint mt-1.5 max-w-xs leading-relaxed">{t.studio.quickSet.emptyHint}</p>
                   </div>
                 )}
 
                 {status === 'processing' && (
                   <div className="flex flex-col items-center text-center py-16 px-6">
                     <div className="relative mb-6">
-                      <div className="w-16 h-16 rounded-2xl bg-purple-500/8 border border-purple-500/12 flex items-center justify-center">
-                        <Sparkles size={24} className="text-purple-400" />
+                      <div className="w-16 h-16 rounded-2xl bg-brand/10 border border-brand/20 flex items-center justify-center">
+                        <Sparkles size={24} className="text-brand-hi" />
                       </div>
-                      <div className="absolute inset-0 rounded-2xl border border-purple-500/25 animate-ping" />
+                      <div className="absolute inset-0 rounded-2xl border border-brand/25 animate-ping" />
                     </div>
-                    <p className="text-sm text-white font-medium mb-1.5">{t.studio.quickSet.processing}</p>
-                    <p className="text-xs text-gray-600">{t.studio.quickSet.processingHint}</p>
-                    <div className="mt-5 w-36 h-[2px] bg-white/[0.04] rounded-full overflow-hidden">
-                      <div className="h-full w-3/5 bg-gradient-to-r from-purple-600/80 to-purple-400 rounded-full animate-pulse" />
+                    <p className="text-sm text-ink font-medium mb-1.5">{t.studio.quickSet.processing}</p>
+                    <p className="text-xs text-ink-faint">{t.studio.quickSet.processingHint}</p>
+                    <div className="mt-5 w-36 h-[2px] bg-white/5 rounded-full overflow-hidden">
+                      <div className="h-full w-3/5 bg-gradient-to-r from-brand-lo to-brand-hi rounded-full animate-pulse" />
                     </div>
                   </div>
                 )}
 
                 {status === 'failed' && (
                   <div className="flex flex-col items-center text-center py-16 px-6">
-                    <div className="mb-4 px-5 py-3.5 rounded-xl bg-red-500/6 border border-red-500/12">
-                      <p className="text-sm text-red-400 font-medium">{t.studio.mannequin.failed}</p>
-                      {error && <p className="text-xs text-gray-500 mt-1">{error}</p>}
+                    <div className="mb-4 px-5 py-3.5 rounded-xl bg-danger/10 border border-danger/20">
+                      <p className="text-sm text-danger font-medium">{t.studio.mannequin.failed}</p>
+                      {error && <p className="text-xs text-ink-faint mt-1">{error}</p>}
                     </div>
-                    <button onClick={reset} className="text-xs text-purple-400 hover:text-purple-300 transition">
+                    <button onClick={reset} className="text-xs text-brand-hi hover:text-brand transition">
                       {t.studio.mannequin.tryAgain}
                     </button>
                   </div>
@@ -632,11 +630,11 @@ export default function QuickSetPage() {
 
               {/* Bottom meta */}
               {displayedImage && status !== 'completed' && status !== 'processing' && (
-                <div className="px-3 py-2 border-t border-white/[0.05] flex items-center gap-1.5">
-                  <span className="text-xs text-zinc-500 truncate">{displayedImage.productName}</span>
-                  <span className="text-zinc-700 text-xs">·</span>
-                  <span className="text-xs text-zinc-600 shrink-0 tabular-nums">{displayedImage.width}×{displayedImage.height}</span>
-                  <button onClick={() => loadSettings(displayedImage)} className="ml-auto shrink-0 text-xs text-purple-400/70 hover:text-purple-300 transition">
+                <div className="px-3 py-2 border-t border-line-soft flex items-center gap-1.5">
+                  <span className="text-xs text-ink-faint truncate">{displayedImage.productName}</span>
+                  <span className="text-ink-faint text-xs">·</span>
+                  <span className="text-xs text-ink-faint shrink-0 tabular-nums">{displayedImage.width}×{displayedImage.height}</span>
+                  <button onClick={() => loadSettings(displayedImage)} className="ml-auto shrink-0 text-xs text-brand-hi hover:text-brand transition">
                     {t.studio.quickSet.restoreSettings}
                   </button>
                 </div>
@@ -645,34 +643,35 @@ export default function QuickSetPage() {
 
             {/* History grid */}
             {sessionHistory.length > 0 && (
-              <div className="bg-zinc-900/40 border border-white/10 rounded-2xl px-4 py-3">
+              <div className="bg-surface border border-line rounded-2xl px-4 py-3">
                 <div className="flex items-center justify-between mb-2.5">
-                  <span className="text-xs font-semibold text-gray-500">{t.studio.quickSet.previousGenerations}</span>
-                  <span className="text-xs text-gray-700 tabular-nums">{sessionHistory.length}</span>
+                  <span className="text-xs font-semibold text-ink-muted">{t.studio.quickSet.previousGenerations}</span>
+                  <span className="text-xs text-ink-faint tabular-nums">{sessionHistory.length}</span>
                 </div>
                 <div className="grid grid-cols-8 gap-2 lg:grid-cols-10">
                   {sessionHistory.map((item) => (
                     <div key={item.id} className="relative group">
                       <div
                         onClick={() => { setDisplayedImage(item); if (status === 'completed') reset(); setLightboxImage(item.url); setLightboxIndex(sessionHistory.findIndex(h => h.id === item.id)) }}
-                        className={`aspect-[2/3] rounded-md overflow-hidden cursor-pointer ring-1 transition-all duration-150 ${
+                        className={cn(
+                          'aspect-[2/3] rounded-md overflow-hidden cursor-pointer ring-1 transition-all duration-150',
                           displayedImage?.id === item.id && status !== 'completed'
-                            ? 'ring-purple-500 brightness-100'
-                            : 'ring-transparent hover:ring-white/15 brightness-75 hover:brightness-100'
-                        }`}
+                            ? 'ring-brand brightness-100'
+                            : 'ring-transparent hover:ring-line-strong brightness-75 hover:brightness-100',
+                        )}
                       >
                         <img src={item.url} alt={item.productName} className="w-full h-full object-cover" />
                         {item.parentGenerationId && (
-                          <div className="absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-sm bg-purple-600 flex items-center justify-center">
+                          <div className="absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-sm bg-brand flex items-center justify-center">
                             <span className="text-[6px] font-bold text-white leading-none">R</span>
                           </div>
                         )}
                       </div>
                       <button
                         onClick={(e) => handleDeleteHistory(item, e)}
-                        className="absolute top-0.5 right-0.5 w-4 h-4 rounded-sm bg-black/80 border border-white/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                        className="absolute top-0.5 right-0.5 w-4 h-4 rounded-sm bg-black/80 border border-line flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
                       >
-                        <X className="w-2 h-2 text-gray-400" />
+                        <X className="w-2 h-2 text-ink-muted" />
                       </button>
                     </div>
                   ))}

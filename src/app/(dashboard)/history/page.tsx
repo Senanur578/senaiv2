@@ -7,6 +7,9 @@ import { useLanguage } from '@/context/LanguageContext'
 import { Clock, Download, ImageIcon } from 'lucide-react'
 import { ImageZoom } from '@/components/ui/ImageZoom'
 import { ImageLightbox } from '@/components/ui/ImageLightbox'
+import { Card } from '@/components/ui/Card'
+import { Badge } from '@/components/ui/Badge'
+import { EmptyState, Skeleton } from '@/components/ui/Feedback'
 
 interface Generation {
   id: string
@@ -59,29 +62,32 @@ export default function HistoryPage() {
     return t.history.status.processing
   }
 
+  const getStatusTone = (status: string) => {
+    if (status === 'completed') return 'success' as const
+    if (status === 'failed') return 'danger' as const
+    return 'warning' as const
+  }
+
   const getTypeLabel = (type: string) =>
     t.history.typeLabels[type as keyof typeof t.history.typeLabels] ?? type
 
   return (
     <div className="max-w-4xl mx-auto">
       <div className="flex items-center gap-2 mb-6">
-        <Clock size={20} className="text-gray-400" />
-        <h1 className="text-2xl font-bold text-white">{t.history.title}</h1>
+        <Clock size={20} className="text-ink-muted" />
+        <h1 className="text-2xl font-bold text-ink tracking-tight">{t.history.title}</h1>
       </div>
 
       {loading ? (
         <div className="space-y-3">
-          {Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-24 bg-[#111111] rounded-xl animate-pulse" />)}
+          {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}
         </div>
       ) : generations.length === 0 ? (
-        <div className="bg-[#111111] border border-white/5 rounded-xl p-12 text-center">
-          <ImageIcon size={32} className="text-gray-600 mx-auto mb-2" />
-          <p className="text-gray-500">{t.history.empty}</p>
-        </div>
+        <EmptyState icon={ImageIcon} title={t.history.empty} />
       ) : (
         <div className="space-y-3">
           {generations.map((gen) => (
-            <div key={gen.id} className="bg-[#111111] border border-white/5 rounded-xl p-4">
+            <Card key={gen.id} interactive className="p-4">
               <div className="flex items-center gap-4">
                 <div className="flex gap-1.5">
                   {gen.outputUrls.slice(0, 4).map((url, i) => (
@@ -95,43 +101,37 @@ export default function HistoryPage() {
                   ))}
                   {gen.outputUrls.length === 0 && (
                     <div className="w-12 h-12 bg-white/5 rounded-lg flex items-center justify-center">
-                      <ImageIcon size={16} className="text-gray-600" />
+                      <ImageIcon size={16} className="text-ink-faint" />
                     </div>
                   )}
                 </div>
 
                 <div className="flex-1">
-                  <p className="text-white text-sm font-medium">{gen.productName ?? t.common.untitled}</p>
+                  <p className="text-ink text-sm font-medium">{gen.productName ?? t.common.untitled}</p>
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-xs bg-purple-500/10 text-purple-400 px-2 py-0.5 rounded-full">
-                      {getTypeLabel(gen.type)}
-                    </span>
-                    <span className="text-xs text-gray-600">
+                    <Badge tone="brand">{getTypeLabel(gen.type)}</Badge>
+                    <span className="text-xs text-ink-faint">
                       {new Date(gen.createdAt).toLocaleDateString()}
                     </span>
-                    <span className="text-xs text-yellow-400">{gen.creditCost} {t.history.credit}</span>
+                    <span className="text-xs text-warn">{gen.creditCost} {t.history.credit}</span>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <span className={`text-xs px-2 py-1 rounded-full ${
-                    gen.status === 'completed' ? 'bg-green-500/10 text-green-400' :
-                    gen.status === 'failed' ? 'bg-red-500/10 text-red-400' :
-                    'bg-yellow-500/10 text-yellow-400'
-                  }`}>
+                  <Badge tone={getStatusTone(gen.status)}>
                     {getStatusLabel(gen.status)}
-                  </span>
+                  </Badge>
                   {gen.outputUrls.length > 0 && (
                     <button
                       onClick={() => downloadZip(gen)}
-                      className="p-1.5 bg-white/5 hover:bg-white/10 rounded-lg transition text-gray-400 hover:text-white"
+                      className="p-1.5 bg-white/5 hover:bg-white/10 rounded-lg transition text-ink-muted hover:text-ink"
                     >
                       <Download size={14} />
                     </button>
                   )}
                 </div>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       )}

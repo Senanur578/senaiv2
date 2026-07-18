@@ -10,6 +10,7 @@ import { RoleUpload } from '@/components/studio/RoleUpload'
 import PromptGeneratorButton from '@/components/studio/PromptGeneratorButton'
 import { ImageZoom } from '@/components/ui/ImageZoom'
 import { ImageLightbox } from '@/components/ui/ImageLightbox'
+import { cn } from '@/lib/cn'
 
 // 8 kare — worker trendyolSet FRAMES ile birebir aynı id/sıra.
 const FRAMES = [
@@ -204,38 +205,38 @@ export default function EcommercePage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div>
       {showCreditModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50">
-          <div className="bg-[#111] border border-white/10 rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl">
-            <div className="w-12 h-12 rounded-2xl bg-yellow-500/10 border border-yellow-500/15 flex items-center justify-center mx-auto mb-4">
-              <AlertCircle size={22} className="text-yellow-400" />
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-surface border border-line rounded-2xl p-8 max-w-sm w-full text-center shadow-[var(--shadow-pop)]">
+            <div className="w-12 h-12 rounded-2xl bg-warn/10 border border-warn/20 flex items-center justify-center mx-auto mb-4">
+              <AlertCircle size={22} className="text-warn" />
             </div>
-            <h3 className="text-white font-semibold text-base mb-2">Yetersiz kredi</h3>
-            <p className="text-gray-400 text-sm mb-6 leading-relaxed">Bu seti üretmek için yeterli krediniz yok.</p>
+            <h3 className="text-ink font-semibold text-base mb-2">Yetersiz kredi</h3>
+            <p className="text-ink-muted text-sm mb-6 leading-relaxed">Bu seti üretmek için yeterli krediniz yok.</p>
             <div className="flex gap-2">
-              <button onClick={() => setShowCreditModal(false)} className="flex-1 border border-white/10 text-gray-400 py-2.5 rounded-lg text-sm hover:border-white/20 hover:text-white transition">Vazgeç</button>
-              <button onClick={() => router.push('/pricing')} className="flex-1 bg-purple-600 hover:bg-purple-500 text-white py-2.5 rounded-lg text-sm font-semibold transition">Kredi Al</button>
+              <button onClick={() => setShowCreditModal(false)} className="flex-1 border border-line text-ink-muted py-2.5 rounded-xl text-sm hover:border-line-strong hover:text-ink transition">Vazgeç</button>
+              <button onClick={() => router.push('/pricing')} className="flex-1 bg-brand hover:bg-brand-lo text-white py-2.5 rounded-xl text-sm font-semibold transition">Kredi Al</button>
             </div>
           </div>
         </div>
       )}
 
       <div className="mb-4">
-        <h1 className="text-xl font-semibold text-white">E-Ticaret Çekimi — Trendyol Seti</h1>
-        <p className="text-zinc-400 text-sm mt-0.5">Tek üründen 8 kareli, Trendyol'a hazır profesyonel ürün seti (ön, arka, yan, detaylar, model üzeri, ghost).</p>
+        <h1 className="text-xl font-semibold text-ink tracking-tight">E-Ticaret Çekimi — Trendyol Seti</h1>
+        <p className="text-ink-muted text-sm mt-0.5">Tek üründen 8 kareli, Trendyol&apos;a hazır profesyonel ürün seti (ön, arka, yan, detaylar, model üzeri, ghost).</p>
       </div>
 
       {error && (
-        <div className="mb-4 flex items-center gap-2.5 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3">
-          <AlertCircle size={14} className="text-red-400 shrink-0" />
-          <p className="text-sm text-red-400">{error}</p>
+        <div className="mb-4 flex items-center gap-2.5 bg-danger/10 border border-danger/25 rounded-xl px-4 py-3">
+          <AlertCircle size={14} className="text-danger shrink-0" />
+          <p className="text-sm text-danger">{error}</p>
         </div>
       )}
 
-      <div className="flex gap-5 items-start">
+      <div className="flex flex-col lg:flex-row gap-5 items-start">
         {/* Sol — form */}
-        <div className="w-[420px] shrink-0 bg-zinc-900/40 border border-white/10 rounded-2xl p-5 space-y-4">
+        <div className="w-full lg:w-[420px] shrink-0 bg-surface border border-line rounded-2xl p-5 space-y-4">
           <div className="space-y-3">
             <RoleUpload file={productFile} onFile={setProductFile} onClear={() => setProductFile(null)}
               title="Ürün görseli" hint="Korunacak ürün. Renk, logo, yazı ve desen birebir aynı kalır." badge="zorunlu" accent />
@@ -246,19 +247,19 @@ export default function EcommercePage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1.5">Ürün adı <span className="text-red-500">*</span></label>
+            <label className="block text-sm font-medium text-ink-muted mb-1.5">Ürün adı <span className="text-danger">*</span></label>
             <input value={productName} onChange={(e) => setProductName(e.target.value)}
-              className="w-full h-9 bg-zinc-900 border border-white/10 focus:border-purple-500/50 rounded-lg px-3 text-white text-sm placeholder-zinc-600 focus:outline-none transition"
+              className="w-full h-9 bg-elevated border border-line focus:border-brand/70 focus:ring-2 focus:ring-brand/25 rounded-xl px-3 text-ink text-sm placeholder:text-ink-faint focus:outline-none transition"
               placeholder="örn. mavi kot ceket" />
           </div>
 
           {/* Stil */}
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1.5">Stil</label>
+            <label className="block text-sm font-medium text-ink-muted mb-1.5">Stil</label>
             <div className="grid grid-cols-4 gap-2">
               {STYLE_OPTIONS.map((s) => (
                 <button key={s.id} onClick={() => setStyleType(s.id)}
-                  className={`py-2 rounded-lg text-xs font-medium transition-colors ${styleType === s.id ? 'bg-purple-600 text-white' : 'bg-zinc-900 border border-white/10 text-gray-400 hover:border-white/20'}`}>
+                  className={cn('py-2 rounded-xl text-xs font-medium transition-colors', styleType === s.id ? 'bg-brand text-white' : 'bg-elevated border border-line text-ink-muted hover:border-line-strong')}>
                   {s.label}
                 </button>
               ))}
@@ -268,18 +269,19 @@ export default function EcommercePage() {
           {/* Kare seçimi */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-sm font-medium text-gray-300">Kareler ({selected.length}/8)</label>
+              <label className="text-sm font-medium text-ink-muted">Kareler ({selected.length}/8)</label>
               <button onClick={() => setSelected(selected.length === 8 ? [] : FRAMES.map((f) => f.id))}
-                className="text-[11px] text-purple-400/80 hover:text-purple-300 transition">
+                className="text-[11px] text-brand-hi hover:text-brand transition">
                 {selected.length === 8 ? 'Hiçbiri' : 'Tümü'}
               </button>
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               {FRAMES.map((f) => (
                 <button key={f.id} onClick={() => toggleFrame(f.id)} disabled={status === 'processing'}
-                  className={`text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-colors border ${
-                    selected.includes(f.id) ? 'bg-purple-600/90 border-purple-500 text-white' : 'bg-zinc-900 border-white/10 text-gray-500 hover:border-white/20'
-                  } disabled:opacity-60`}>
+                  className={cn(
+                    'text-left px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-colors border disabled:opacity-60',
+                    selected.includes(f.id) ? 'bg-brand/90 border-brand text-white' : 'bg-elevated border-line text-ink-muted hover:border-line-strong',
+                  )}>
                   {f.label}
                 </button>
               ))}
@@ -288,17 +290,17 @@ export default function EcommercePage() {
 
           {/* Gelişmiş mod (madde 2) */}
           <div>
-            <button onClick={() => setAdvanced((v) => !v)} className="flex items-center gap-1.5 text-sm font-medium text-gray-300 hover:text-white transition">
-              <ChevronDown size={14} className={`transition-transform ${advanced ? 'rotate-180' : ''}`} />
+            <button onClick={() => setAdvanced((v) => !v)} className="flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink transition">
+              <ChevronDown size={14} className={cn('transition-transform', advanced && 'rotate-180')} />
               Gelişmiş mod (prompt)
             </button>
             {advanced && (
               <div className="mt-2 space-y-1.5">
-                <p className="text-[11px] text-zinc-500 leading-snug">
+                <p className="text-[11px] text-ink-faint leading-snug">
                   Her kareye eklenecek ek sanat yönetimi talimatı. Ürün, stil ve kare kompozisyonu korunur; bu metin ince ayar içindir.
                 </p>
                 <textarea value={extraPrompt} onChange={(e) => setExtraPrompt(e.target.value)}
-                  className="w-full bg-zinc-900 border border-white/10 focus:border-purple-500/50 rounded-lg px-3 py-2 text-white text-sm placeholder-zinc-600 focus:outline-none transition resize-none"
+                  className="w-full bg-elevated border border-line focus:border-brand/70 focus:ring-2 focus:ring-brand/25 rounded-xl px-3 py-2 text-ink text-sm placeholder:text-ink-faint focus:outline-none transition resize-none"
                   style={{ minHeight: 80, maxHeight: 140 }}
                   placeholder="örn. sıcak altın saat ışığı, minimal kompozisyon" />
                 <div className="flex justify-end">
@@ -310,51 +312,51 @@ export default function EcommercePage() {
           </div>
 
           <button onClick={handleGenerate} disabled={loading || status === 'processing' || !productName.trim() || !productFile || selected.length === 0}
-            className="w-full py-2.5 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition flex items-center justify-center gap-2 text-sm">
+            className="w-full py-2.5 bg-brand hover:bg-brand-lo disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition flex items-center justify-center gap-2 text-sm">
             {loading || status === 'processing' ? (
               <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Üretiliyor…</>
             ) : (
-              <><ShoppingBag size={16} /> E-Ticaret Seti Üret <span className="text-yellow-300 text-xs ml-1">({cost} Kredi)</span></>
+              <><ShoppingBag size={16} /> E-Ticaret Seti Üret <span className="text-warn text-xs ml-1">({cost} Kredi)</span></>
             )}
           </button>
         </div>
 
         {/* Sağ — çıktı */}
-        <div className="flex-1 min-w-0 space-y-3">
-          <div className="border border-white/10 rounded-2xl overflow-hidden bg-[#0a0a0a]">
-            <div className="flex items-center justify-between px-4 py-2 border-b border-white/[0.06]">
+        <div className="flex-1 min-w-0 space-y-3 w-full">
+          <div className="border border-line rounded-2xl overflow-hidden bg-canvas">
+            <div className="flex items-center justify-between px-4 py-2 border-b border-line-soft">
               <div className="flex items-center gap-2 min-w-0">
                 {status === 'processing' ? (
                   <>
-                    <span className="relative flex h-2 w-2"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75" /><span className="relative inline-flex rounded-full h-2 w-2 bg-purple-500" /></span>
-                    <span className="text-xs text-gray-400">{producedCount}/{orderedSelected.length} kare üretildi…</span>
+                    <span className="relative flex h-2 w-2"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-hi opacity-75" /><span className="relative inline-flex rounded-full h-2 w-2 bg-brand" /></span>
+                    <span className="text-xs text-ink-muted">{producedCount}/{orderedSelected.length} kare üretildi…</span>
                   </>
                 ) : status === 'completed' ? (
-                  <span className="text-xs text-gray-400">{producedCount}/{orderedSelected.length} kare hazır</span>
+                  <span className="text-xs text-ink-muted">{producedCount}/{orderedSelected.length} kare hazır</span>
                 ) : (
-                  <span className="text-xs text-gray-500">Trendyol seti</span>
+                  <span className="text-xs text-ink-faint">Trendyol seti</span>
                 )}
               </div>
               <div className="flex items-center gap-1.5">
                 {(status === 'completed' || (status === 'processing' && producedCount > 0)) && (
                   <button onClick={downloadPackage} disabled={exporting || producedCount === 0}
                     title="8 kareyi 01-ana.jpg…08-ghost.jpg sıralı zip olarak indir"
-                    className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-white/6 hover:bg-white/10 text-gray-300 hover:text-white transition-colors h-7 disabled:opacity-50">
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-ink-muted hover:text-ink transition-colors h-7 disabled:opacity-50">
                     <Download size={11} /> {exporting ? '...' : 'Trendyol paketi indir'}
                   </button>
                 )}
                 {status === 'completed' && (
-                  <button onClick={reset} className="px-2 py-1 rounded-md text-xs text-gray-600 hover:text-gray-400 hover:bg-white/4 transition-colors h-7">Yeni set</button>
+                  <button onClick={reset} className="px-2 py-1 rounded-lg text-xs text-ink-faint hover:text-ink-muted hover:bg-white/5 transition-colors h-7">Yeni set</button>
                 )}
               </div>
             </div>
 
-            <div className="p-4 bg-[#080808] min-h-[300px]">
+            <div className="p-4 bg-canvas min-h-[300px]">
               {status === 'idle' && (
                 <div className="flex flex-col items-center justify-center text-center py-16">
-                  <div className="w-14 h-14 rounded-2xl bg-white/[0.025] border border-white/[0.06] flex items-center justify-center mb-4"><ImageIcon size={22} className="text-gray-700" /></div>
-                  <p className="text-sm text-gray-500 font-medium">Ürün görselini yükle, kareleri seç, seti üret</p>
-                  <p className="text-xs text-gray-700 mt-1.5 max-w-sm leading-relaxed">Her kare 1200×1800 (Trendyol 2:3), 4:4:4 yüksek kalite. Ürün birebir korunur.</p>
+                  <div className="w-14 h-14 rounded-2xl bg-elevated border border-line flex items-center justify-center mb-4"><ImageIcon size={22} className="text-ink-faint" /></div>
+                  <p className="text-sm text-ink-muted font-medium">Ürün görselini yükle, kareleri seç, seti üret</p>
+                  <p className="text-xs text-ink-faint mt-1.5 max-w-sm leading-relaxed">Her kare 1200×1800 (Trendyol 2:3), 4:4:4 yüksek kalite. Ürün birebir korunur.</p>
                 </div>
               )}
 
@@ -365,7 +367,7 @@ export default function EcommercePage() {
                     const isRegen = regenerating[f.id]
                     return (
                       <div key={f.id} className="space-y-1">
-                        <div className="group relative aspect-[2/3] rounded-xl overflow-hidden bg-white/[0.03] border border-white/[0.06]">
+                        <div className="group relative aspect-[2/3] rounded-xl overflow-hidden bg-elevated border border-line">
                           {url ? (
                             <>
                               <ImageZoom src={url} alt={f.label} objectFit="cover" className="w-full h-full" onClick={() => openLightbox(f.id)} />
@@ -377,16 +379,16 @@ export default function EcommercePage() {
                             </>
                           ) : (
                             <div className="absolute inset-0 flex items-center justify-center">
-                              {status === 'failed' ? <span className="text-[10px] text-red-400/70">—</span> :
-                                <div className="w-5 h-5 border-2 border-purple-500/30 border-t-purple-400 rounded-full animate-spin" />}
+                              {status === 'failed' ? <span className="text-[10px] text-danger/70">—</span> :
+                                <div className="w-5 h-5 border-2 border-brand/30 border-t-brand-hi rounded-full animate-spin" />}
                             </div>
                           )}
                         </div>
                         <div className="flex items-center justify-between gap-1">
-                          <p className="text-[10px] text-gray-500 truncate">{f.label}</p>
+                          <p className="text-[10px] text-ink-faint truncate">{f.label}</p>
                           {url && status !== 'processing' && (
                             <button onClick={() => regenerateFrame(f.id)} disabled={isRegen}
-                              title="Bu kareyi yeniden üret" className="shrink-0 text-gray-600 hover:text-purple-300 transition disabled:opacity-50">
+                              title="Bu kareyi yeniden üret" className="shrink-0 text-ink-faint hover:text-brand-hi transition disabled:opacity-50">
                               <RefreshCw size={11} className={isRegen ? 'animate-spin' : ''} />
                             </button>
                           )}
@@ -398,8 +400,8 @@ export default function EcommercePage() {
               )}
 
               {status === 'processing' && producedCount < orderedSelected.length && (
-                <p className="text-center text-xs text-gray-600 mt-4 flex items-center justify-center gap-1.5">
-                  <Sparkles size={12} className="text-purple-400" /> Kareler tek tek üretiliyor, tamamlananlar anında görünür…
+                <p className="text-center text-xs text-ink-faint mt-4 flex items-center justify-center gap-1.5">
+                  <Sparkles size={12} className="text-brand-hi" /> Kareler tek tek üretiliyor, tamamlananlar anında görünür…
                 </p>
               )}
             </div>

@@ -81,7 +81,7 @@ export default function PromptGeneratorButton({
       onClick={handleGenerate}
       disabled={disabled}
       title={!productName.trim() ? (language === 'tr' ? 'Önce ürün adı girin' : 'Enter product name first') : undefined}
-      className="inline-flex items-center gap-2 px-4 py-2 border border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 hover:text-purple-200 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      className="inline-flex items-center gap-2 px-4 py-2 border border-brand/30 bg-brand/10 hover:bg-brand/20 text-brand-hi hover:text-brand rounded-xl text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
     >
       {loading ? (
         <>

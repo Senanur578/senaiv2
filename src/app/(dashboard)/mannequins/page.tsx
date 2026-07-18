@@ -8,6 +8,11 @@ import { useLanguage } from '@/context/LanguageContext'
 import { fetchWithAuth } from '@/lib/fetchWithAuth'
 import { ImageZoom } from '@/components/ui/ImageZoom'
 import { ImageLightbox } from '@/components/ui/ImageLightbox'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Badge } from '@/components/ui/Badge'
+import { Dialog } from '@/components/ui/Dialog'
+import { EmptyState } from '@/components/ui/Feedback'
 
 interface Mannequin {
   id: string
@@ -61,63 +66,67 @@ export default function MannequinsPage() {
   return (
     <div className="max-w-5xl mx-auto">
       {deleteTarget && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-          <div className="bg-[#1a1a1a] border border-white/10 rounded-2xl p-8 max-w-sm w-full text-center">
-            <AlertCircle size={40} className="text-red-400 mx-auto mb-4" />
-            <h3 className="text-white font-bold text-lg mb-2">{t.mannequins.deleteConfirmTitle}</h3>
-            <p className="text-gray-400 text-sm mb-6">
-              <span className="text-white font-medium">{deleteTarget.name}</span> {t.mannequins.deleteConfirmDesc}
+        <Dialog open onClose={() => setDeleteTarget(null)} size="sm">
+          <div className="text-center">
+            <div className="w-14 h-14 rounded-2xl bg-danger/15 border border-danger/25 flex items-center justify-center mx-auto mb-4">
+              <AlertCircle size={28} className="text-danger" />
+            </div>
+            <h3 className="text-ink font-bold text-lg mb-2 tracking-tight">{t.mannequins.deleteConfirmTitle}</h3>
+            <p className="text-ink-muted text-sm mb-6">
+              <span className="text-ink font-medium">{deleteTarget.name}</span> {t.mannequins.deleteConfirmDesc}
             </p>
             <div className="flex gap-3">
-              <button
+              <Button
+                variant="secondary"
+                className="flex-1"
                 onClick={() => setDeleteTarget(null)}
-                className="flex-1 border border-white/10 text-gray-400 py-2.5 rounded-lg text-sm hover:border-white/20 transition"
               >
                 {t.common.cancel}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="destructive"
+                className="flex-1"
                 onClick={handleDelete}
                 disabled={deleting}
-                className="flex-1 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white py-2.5 rounded-lg text-sm font-semibold transition"
+                loading={deleting}
               >
                 {deleting ? t.mannequins.deleting : t.common.delete}
-              </button>
+              </Button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
       <div className="flex items-center justify-between mb-1">
-        <h1 className="text-2xl font-bold text-white">{t.mannequins.title}</h1>
-        <button
+        <h1 className="text-2xl font-bold text-ink tracking-tight">{t.mannequins.title}</h1>
+        <Button
+          size="sm"
           onClick={() => router.push('/studio/mannequin')}
-          className="flex items-center gap-1.5 bg-purple-600 hover:bg-purple-700 text-white text-sm px-4 py-2 rounded-lg transition"
         >
           <Plus size={14} /> {t.mannequins.newMannequin}
-        </button>
+        </Button>
       </div>
-      <p className="text-gray-400 text-sm mb-6">{t.mannequins.subtitle}</p>
+      <p className="text-ink-muted text-sm mb-6">{t.mannequins.subtitle}</p>
 
       {loading ? (
         <div className="grid grid-cols-3 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => <div key={i} className="aspect-[2/3] bg-[#111111] rounded-xl animate-pulse" />)}
+          {Array.from({ length: 6 }).map((_, i) => <div key={i} className="aspect-[2/3] bg-surface rounded-2xl animate-pulse" />)}
         </div>
       ) : mannequins.length === 0 ? (
-        <div className="text-center py-16">
-          <Users size={40} className="text-gray-600 mx-auto mb-4" />
-          <p className="text-gray-400 mb-6">{t.mannequins.empty}</p>
-          <button
-            onClick={() => router.push('/studio/mannequin')}
-            className="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white px-5 py-2.5 rounded-lg transition"
-          >
-            <Plus size={16} /> {t.mannequins.createFirst}
-          </button>
-        </div>
+        <EmptyState
+          icon={Users}
+          title={t.mannequins.empty}
+          action={
+            <Button onClick={() => router.push('/studio/mannequin')}>
+              <Plus size={16} /> {t.mannequins.createFirst}
+            </Button>
+          }
+        />
       ) : (
         <div className="grid grid-cols-3 gap-4">
           {mannequins.map((m) => (
-            <div key={m.id} className="bg-[#111111] border border-white/10 rounded-xl overflow-hidden group relative">
-              <div className="aspect-[2/3] bg-[#0d0d0d] flex items-center justify-center relative">
+            <Card key={m.id} interactive className="overflow-hidden group relative p-0">
+              <div className="aspect-[2/3] bg-canvas flex items-center justify-center relative">
                 {m.referencePhotoUrl ? (
                   <ImageZoom
                     src={m.referencePhotoUrl}
@@ -127,43 +136,46 @@ export default function MannequinsPage() {
                     zoomLevel={2.5}
                   />
                 ) : (
-                  <div className="w-20 h-20 rounded-full bg-purple-600/20 flex items-center justify-center text-white text-3xl font-bold">
+                  <div className="w-20 h-20 rounded-full bg-brand/15 flex items-center justify-center text-brand-hi text-3xl font-bold">
                     {m.name[0]}
                   </div>
                 )}
                 <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition flex flex-col items-center justify-center gap-2 p-4 pointer-events-none">
-                  <button
+                  <Button
+                    size="sm"
+                    className="pointer-events-auto w-full"
                     onClick={() => router.push(`/studio/mannequin?mannequinId=${m.id}`)}
-                    className="pointer-events-auto w-full flex items-center justify-center gap-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs px-3 py-2 rounded-lg transition"
                   >
                     <Sparkles size={12} /> {t.mannequins.generateWith}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="pointer-events-auto w-full"
                     onClick={() => setDeleteTarget(m)}
-                    className="pointer-events-auto w-full flex items-center justify-center gap-1.5 bg-red-600/80 hover:bg-red-600 text-white text-xs px-3 py-2 rounded-lg transition"
                   >
                     <Trash2 size={12} /> {t.common.delete}
-                  </button>
+                  </Button>
                 </div>
               </div>
               <div className="p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-white text-sm font-bold truncate">{m.name}</p>
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${m.gender === 'Kadın' || m.gender === 'Female' ? 'bg-purple-500/20 text-purple-300' : 'bg-blue-500/20 text-blue-300'}`}>
+                  <p className="text-ink text-sm font-bold truncate">{m.name}</p>
+                  <Badge tone={m.gender === 'Kadın' || m.gender === 'Female' ? 'brand' : 'neutral'}>
                     {m.gender}
-                  </span>
+                  </Badge>
                 </div>
-                <p className="text-gray-500 text-xs mt-1">{m.height || '-'} • {m.size || '-'}</p>
+                <p className="text-ink-faint text-xs mt-1">{m.height || '-'} • {m.size || '-'}</p>
                 <div className="flex items-center justify-between mt-2">
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-white/5 text-gray-400">
+                  <Badge tone="neutral">
                     {m.createdFrom === 'photo' ? t.mannequins.fromPhoto : t.mannequins.manual}
-                  </span>
-                  <span className="text-xs text-gray-600">
+                  </Badge>
+                  <span className="text-xs text-ink-faint">
                     {new Date(m.createdAt).toLocaleDateString()}
                   </span>
                 </div>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       )}

@@ -4,7 +4,12 @@ import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
-import { Zap, Sparkles, Users, Image, Trash2, ShoppingBag } from 'lucide-react'
+import { Zap, Sparkles, Users, Image as ImageIcon, Trash2, ShoppingBag, ArrowRight } from 'lucide-react'
+import { Card } from '@/components/ui/Card'
+import { Badge } from '@/components/ui/Badge'
+import { ButtonLink } from '@/components/ui/Button'
+import { EmptyState } from '@/components/ui/Feedback'
+import { cn } from '@/lib/cn'
 
 interface Generation {
   id: string
@@ -22,10 +27,10 @@ export default function DashboardPage() {
   const [recent, setRecent] = useState<Generation[]>([])
 
   const QUICK_ACTIONS = [
-    { key: 'quickSet', href: '/studio/quick-set', icon: Sparkles, color: 'purple' },
-    { key: 'mannequin', href: '/studio/mannequin', icon: Users, color: 'blue' },
-    { key: 'removeBg', href: '/studio/remove-bg', icon: Trash2, color: 'green' },
-    { key: 'ecommerce', href: '/studio/ecommerce', icon: ShoppingBag, color: 'orange' },
+    { key: 'quickSet', href: '/studio/quick-set', icon: Sparkles },
+    { key: 'mannequin', href: '/studio/mannequin', icon: Users },
+    { key: 'removeBg', href: '/studio/remove-bg', icon: Trash2 },
+    { key: 'ecommerce', href: '/studio/ecommerce', icon: ShoppingBag },
   ] as const
 
   const fetchRecent = useCallback(async () => {
@@ -51,90 +56,95 @@ export default function DashboardPage() {
   const getTypeLabel = (type: string) =>
     t.dashboard.typeLabels[type as keyof typeof t.dashboard.typeLabels] ?? type
 
+  const statusTone = (s: string) => (s === 'completed' ? 'success' : s === 'failed' ? 'danger' : 'warning')
+
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-white">{t.dashboard.welcome}, {user?.name ?? user?.email} 👋</h1>
-        <p className="text-gray-400 mt-1">{t.dashboard.subtitle}</p>
+        <h1 className="text-2xl font-bold text-ink tracking-tight">
+          {t.dashboard.welcome}, {user?.name ?? user?.email} 👋
+        </h1>
+        <p className="text-ink-muted mt-1">{t.dashboard.subtitle}</p>
       </div>
 
-      <div className="bg-gradient-to-br from-purple-600/30 to-purple-900/20 border border-purple-500/30 rounded-2xl p-6">
-        <div className="flex items-center gap-2 mb-1">
-          <Zap className="text-yellow-400" size={20} />
-          <span className="text-gray-300 text-sm">{t.dashboard.currentCredits}</span>
+      {/* Kredi kartı */}
+      <div className="relative overflow-hidden rounded-2xl border border-brand/25 bg-gradient-to-br from-brand/15 to-brand-deep/5 p-6">
+        <div className="absolute -top-16 -right-10 w-52 h-52 bg-brand/20 rounded-full blur-[90px]" />
+        <div className="relative flex items-center justify-between gap-4 flex-wrap">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <Zap className="text-warn" size={18} />
+              <span className="text-ink-muted text-sm">{t.dashboard.currentCredits}</span>
+            </div>
+            <p className="text-4xl font-bold text-ink">{user?.credits.toFixed(1)}</p>
+            <p className="text-brand-hi text-sm mt-1">{t.common.credits}</p>
+          </div>
+          <ButtonLink href="/pricing" size="md">
+            {t.dashboard.buyCredits}
+            <ArrowRight size={16} />
+          </ButtonLink>
         </div>
-        <p className="text-4xl font-bold text-white">{user?.credits.toFixed(1)}</p>
-        <p className="text-purple-300 text-sm mt-1">{t.common.credits}</p>
-        <Link
-          href="/pricing"
-          className="inline-block mt-4 bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition"
-        >
-          {t.dashboard.buyCredits}
-        </Link>
       </div>
 
+      {/* Hızlı erişim */}
       <div>
-        <h2 className="text-lg font-semibold text-white mb-4">{t.dashboard.quickAccess}</h2>
-        <div className="grid grid-cols-2 gap-4">
+        <h2 className="text-lg font-semibold text-ink mb-4">{t.dashboard.quickAccess}</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {QUICK_ACTIONS.map((action) => {
             const Icon = action.icon
             const info = t.dashboard.quickActions[action.key]
             return (
-              <Link
-                key={action.href}
-                href={action.href}
-                className="bg-[#111111] border border-white/10 hover:border-purple-500/50 rounded-xl p-4 transition group"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="p-2 bg-purple-600/20 rounded-lg">
-                    <Icon size={18} className="text-purple-400" />
+              <Link key={action.href} href={action.href} className="group">
+                <Card interactive className="p-5 h-full">
+                  <div className="flex items-start gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-brand/12 border border-brand/20 flex items-center justify-center shrink-0">
+                      <Icon size={19} className="text-brand-hi" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-medium text-ink group-hover:text-brand-hi transition">{info.label}</p>
+                      <p className="text-xs text-ink-faint mt-0.5">{info.desc}</p>
+                      <p className="text-xs text-warn mt-1.5">{info.cost}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-medium text-white group-hover:text-purple-300 transition">{info.label}</p>
-                    <p className="text-xs text-gray-500 mt-0.5">{info.desc}</p>
-                    <p className="text-xs text-yellow-400 mt-1">{info.cost}</p>
-                  </div>
-                </div>
+                </Card>
               </Link>
             )
           })}
         </div>
       </div>
 
+      {/* Son üretimler */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-white">{t.dashboard.recentGenerations}</h2>
-          <Link href="/history" className="text-sm text-purple-400 hover:text-purple-300">{t.dashboard.seeAll}</Link>
+          <h2 className="text-lg font-semibold text-ink">{t.dashboard.recentGenerations}</h2>
+          <Link href="/history" className="text-sm text-brand-hi hover:text-brand transition">
+            {t.dashboard.seeAll}
+          </Link>
         </div>
 
         {recent.length === 0 ? (
-          <div className="bg-[#111111] border border-white/5 rounded-xl p-8 text-center">
-            <Image size={32} className="text-gray-600 mx-auto mb-2" />
-            <p className="text-gray-500 text-sm">{t.dashboard.noGenerations}</p>
-          </div>
+          <EmptyState icon={ImageIcon} title={t.dashboard.noGenerations} />
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {recent.map((gen) => (
-              <div key={gen.id} className="bg-[#111111] border border-white/5 rounded-xl p-4 flex items-center gap-4">
+              <Card key={gen.id} className="p-4 flex items-center gap-4">
                 {gen.outputUrls[0] ? (
-                  <img src={gen.outputUrls[0]} alt="" className="w-12 h-12 object-cover rounded-lg" />
+                  <img src={gen.outputUrls[0]} alt="" className="w-12 h-12 object-cover rounded-lg border border-line" />
                 ) : (
-                  <div className="w-12 h-12 bg-white/5 rounded-lg flex items-center justify-center">
-                    <Image size={16} className="text-gray-600" />
+                  <div className="w-12 h-12 bg-elevated border border-line rounded-lg flex items-center justify-center">
+                    <ImageIcon size={16} className="text-ink-faint" />
                   </div>
                 )}
-                <div className="flex-1">
-                  <p className="text-sm text-white font-medium">{gen.productName ?? t.common.untitled}</p>
-                  <p className="text-xs text-gray-500">{getTypeLabel(gen.type)} • {new Date(gen.createdAt).toLocaleDateString()}</p>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-ink font-medium truncate">{gen.productName ?? t.common.untitled}</p>
+                  <p className="text-xs text-ink-faint">
+                    {getTypeLabel(gen.type)} • {new Date(gen.createdAt).toLocaleDateString()}
+                  </p>
                 </div>
-                <span className={`text-xs px-2 py-1 rounded-full ${
-                  gen.status === 'completed' ? 'bg-green-500/10 text-green-400' :
-                  gen.status === 'failed' ? 'bg-red-500/10 text-red-400' :
-                  'bg-yellow-500/10 text-yellow-400'
-                }`}>
+                <Badge tone={statusTone(gen.status) as 'success' | 'danger' | 'warning'}>
                   {getStatusLabel(gen.status)}
-                </span>
-              </div>
+                </Badge>
+              </Card>
             ))}
           </div>
         )}

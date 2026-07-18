@@ -5,6 +5,7 @@ import { X, Wand2, Loader2, AlertCircle } from "lucide-react"
 import { useLanguage } from "@/context/LanguageContext"
 import { IMAGE_FORMATS, ImageFormat } from "@/lib/imageFormats"
 import { FormatSelector } from "./FormatSelector"
+import { cn } from "@/lib/cn"
 
 interface SourceImageInfo {
   id: string
@@ -63,29 +64,29 @@ export function ReviseModal({ isOpen, onClose, sourceImage, onSubmit }: ReviseMo
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-5xl bg-[#0a0a0a] border border-white/10 rounded-2xl overflow-hidden"
+        className="relative w-full max-w-5xl bg-surface border border-line rounded-2xl overflow-hidden shadow-[var(--shadow-pop)]"
         style={{ maxHeight: '90vh' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
           <div className="flex items-center gap-2">
-            <Wand2 className="w-5 h-5 text-purple-400" />
-            <h2 className="text-base font-semibold text-white">{t.studio.quickSet.reviseTitle}</h2>
+            <Wand2 className="w-5 h-5 text-brand-hi" />
+            <h2 className="text-base font-semibold text-ink">{t.studio.quickSet.reviseTitle}</h2>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-white/10 text-white transition-colors"
+            className="p-1.5 rounded-lg hover:bg-white/5 text-ink-muted hover:text-ink transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Body — fixed height, no outer scroll */}
+        {/* Body */}
         <div
           className="grid"
           style={{
@@ -94,62 +95,62 @@ export function ReviseModal({ isOpen, onClose, sourceImage, onSubmit }: ReviseMo
           }}
         >
           {/* Left: source image */}
-          <div className="p-5 border-r border-white/10 flex flex-col" style={{ maxHeight: 'calc(90vh - 65px)' }}>
-            <p className="text-xs text-gray-400 mb-2 flex-shrink-0">{t.studio.quickSet.sourceImage}</p>
-            <div className="flex-1 rounded-xl overflow-hidden bg-[#0d0d0d] min-h-0">
+          <div className="p-5 border-r border-line flex flex-col" style={{ maxHeight: 'calc(90vh - 65px)' }}>
+            <p className="text-xs text-ink-muted mb-2 flex-shrink-0">{t.studio.quickSet.sourceImage}</p>
+            <div className="flex-1 rounded-xl overflow-hidden bg-elevated border border-line min-h-0">
               <img
                 src={sourceImage.url}
                 alt={sourceImage.productName}
                 className="w-full h-full object-contain"
               />
             </div>
-            <p className="text-xs text-gray-400 mt-2 flex-shrink-0">{sourceImage.productName}</p>
+            <p className="text-xs text-ink-muted mt-2 flex-shrink-0">{sourceImage.productName}</p>
           </div>
 
-          {/* Right: form — scrollable only if needed */}
+          {/* Right: form */}
           <div className="p-5 space-y-3 overflow-y-auto" style={{ maxHeight: 'calc(90vh - 65px)' }}>
-            {/* Error */}
             {submitError && (
-              <div className="flex items-center gap-2 p-3 rounded-lg bg-red-500/10 border border-red-500/20">
-                <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0" />
-                <p className="text-red-400 text-sm">{submitError}</p>
+              <div className="flex items-center gap-2 p-3 rounded-xl bg-danger/10 border border-danger/25">
+                <AlertCircle className="w-4 h-4 text-danger flex-shrink-0" />
+                <p className="text-danger text-sm">{submitError}</p>
               </div>
             )}
 
             {/* Revision prompt */}
             <div>
-              <label className="text-sm text-gray-300">{t.studio.quickSet.revisionDescription}</label>
+              <label className="text-sm text-ink-muted">{t.studio.quickSet.revisionDescription}</label>
               <textarea
                 value={revisionPrompt}
                 onChange={(e) => setRevisionPrompt(e.target.value)}
                 placeholder={t.studio.quickSet.revisionPlaceholder}
                 rows={3}
-                className="w-full mt-1.5 px-3 py-2 bg-[#0d0d0d] border border-white/10 rounded-lg text-white text-sm focus:outline-none focus:border-purple-500 transition-colors resize-none"
+                className="w-full mt-1.5 px-3 py-2 bg-elevated border border-line rounded-xl text-ink text-sm focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 transition resize-none"
               />
             </div>
 
             {/* Quality */}
             <div>
-              <label className="text-sm text-gray-300">{t.studio.quickSet.quality}</label>
+              <label className="text-sm text-ink-muted">{t.studio.quickSet.quality}</label>
               <div className="grid grid-cols-3 gap-1.5 mt-1.5">
                 {QUALITY_OPTIONS.map((q) => (
                   <button
                     key={q}
                     onClick={() => setQuality(q)}
-                    className={`py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                    className={cn(
+                      'py-1.5 rounded-xl text-sm font-medium transition-all duration-150',
                       quality === q
-                        ? 'bg-purple-600 text-white'
-                        : 'bg-[#0d0d0d] border border-white/10 text-gray-400 hover:border-white/20'
-                    }`}
+                        ? 'bg-brand text-white'
+                        : 'bg-elevated border border-line text-ink-muted hover:border-line-strong',
+                    )}
                   >
                     {q.toUpperCase()}
-                    <div className="text-[10px] text-yellow-400 mt-0.5">{QUALITY_COSTS[q]} K</div>
+                    <div className="text-[10px] text-warn mt-0.5">{QUALITY_COSTS[q]} K</div>
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Format — compact 4 columns */}
+            {/* Format */}
             <FormatSelector
               selectedFormat={selectedFormat}
               customWidth={customWidth}
@@ -161,16 +162,16 @@ export function ReviseModal({ isOpen, onClose, sourceImage, onSubmit }: ReviseMo
 
             {/* Submit */}
             <div className="pt-1">
-              <div className="text-center text-sm text-gray-400 mb-2">
+              <div className="text-center text-sm text-ink-muted mb-2">
                 {t.studio.quickSet.totalCredit}:{' '}
-                <span className="text-yellow-400 font-semibold">
+                <span className="text-warn font-semibold">
                   {creditCost} {t.common.credits}
                 </span>
               </div>
               <button
                 onClick={handleSubmit}
                 disabled={isSubmitting || !revisionPrompt.trim()}
-                className="w-full py-2.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors"
+                className="w-full py-2.5 rounded-xl bg-brand hover:bg-brand-lo text-white font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors"
               >
                 {isSubmitting ? (
                   <>

@@ -2,6 +2,10 @@
 
 import { Check, Zap } from 'lucide-react'
 import { useLanguage } from '@/context/LanguageContext'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Badge } from '@/components/ui/Badge'
+import { cn } from '@/lib/cn'
 
 const PLAN_PRICES = ['₺99', '₺249', '₺699']
 const PLAN_CREDITS = [50, 150, 500]
@@ -14,71 +18,69 @@ export default function PricingPage() {
   return (
     <div className="max-w-4xl mx-auto">
       <div className="text-center mb-10">
-        <h1 className="text-3xl font-bold text-white mb-2">{t.pricing.title}</h1>
-        <p className="text-gray-400">{t.pricing.subtitle}</p>
+        <h1 className="text-3xl font-bold tracking-tight text-ink mb-2">{t.pricing.title}</h1>
+        <p className="text-ink-muted">{t.pricing.subtitle}</p>
       </div>
 
-      <div className="grid grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {PLAN_KEYS.map((key, i) => {
           const plan = t.pricing.plans[key]
           const popular = PLAN_POPULAR[i]!
           return (
-            <div
+            <Card
               key={key}
-              className={`bg-[#111111] rounded-2xl p-6 border relative ${
-                popular ? 'border-purple-500' : 'border-white/10'
-              }`}
+              className={cn(
+                'p-7 relative',
+                popular && 'border-brand/60 shadow-[var(--shadow-glow)]',
+              )}
             >
               {popular && (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <span className="bg-purple-600 text-white text-xs font-bold px-3 py-1 rounded-full">
+                  <Badge tone="brand" className="bg-brand text-white border-brand">
                     {t.pricing.popular}
-                  </span>
+                  </Badge>
                 </div>
               )}
 
               <div className="mb-6">
-                <h2 className="text-lg font-bold text-white mb-1">{plan.name}</h2>
+                <h2 className="text-lg font-bold tracking-tight text-ink mb-1">{plan.name}</h2>
                 <div className="flex items-end gap-1 mt-3">
-                  <span className="text-3xl font-bold text-white">{PLAN_PRICES[i]}</span>
+                  <span className="text-3xl font-bold tracking-tight text-ink">{PLAN_PRICES[i]}</span>
                 </div>
                 <div className="flex items-center gap-1 mt-2">
-                  <Zap size={14} className="text-yellow-400" />
-                  <span className="text-yellow-400 text-sm font-medium">{PLAN_CREDITS[i]} {t.common.credits}</span>
+                  <Zap size={14} className="text-warn" />
+                  <span className="text-warn text-sm font-medium">{PLAN_CREDITS[i]} {t.common.credits}</span>
                 </div>
               </div>
 
               <ul className="space-y-3 mb-6">
                 {plan.features.map((f) => (
-                  <li key={f} className="flex items-center gap-2 text-sm text-gray-400">
-                    <Check size={14} className="text-green-400 flex-shrink-0" />
+                  <li key={f} className="flex items-center gap-2 text-sm text-ink-muted">
+                    <Check size={14} className="text-ok flex-shrink-0" />
                     {f}
                   </li>
                 ))}
               </ul>
 
-              <button
+              <Button
+                variant={popular ? 'primary' : 'secondary'}
                 disabled
-                className={`w-full py-2.5 rounded-lg text-sm font-medium transition ${
-                  popular
-                    ? 'bg-purple-600/50 text-purple-300 cursor-not-allowed'
-                    : 'bg-white/5 text-gray-500 cursor-not-allowed'
-                }`}
+                className="w-full"
               >
                 {t.pricing.comingSoon}
-              </button>
-            </div>
+              </Button>
+            </Card>
           )
         })}
       </div>
 
-      <div className="mt-10 bg-[#111111] border border-white/10 rounded-2xl p-6 text-center">
-        <p className="text-gray-400 text-sm">
+      <Card className="mt-10 p-6 text-center">
+        <p className="text-ink-muted text-sm">
           {t.pricing.footerNote}{' '}
-          <span className="text-yellow-400 font-medium">{t.pricing.freeCredits}</span>{' '}
+          <span className="text-warn font-medium">{t.pricing.freeCredits}</span>{' '}
           {t.pricing.footerNote2}
         </p>
-      </div>
+      </Card>
     </div>
   )
 }

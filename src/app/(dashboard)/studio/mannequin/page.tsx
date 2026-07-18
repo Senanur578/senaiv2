@@ -11,6 +11,10 @@ import { fetchWithAuth } from '@/lib/fetchWithAuth'
 import { toVertexCompatibleDataUrl } from '@/lib/browserImage'
 import { ImageZoom } from '@/components/ui/ImageZoom'
 import { ImageLightbox } from '@/components/ui/ImageLightbox'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Badge } from '@/components/ui/Badge'
+import { cn } from '@/lib/cn'
 
 interface Mannequin {
   id: string
@@ -294,56 +298,56 @@ function MannequinStudioInner() {
   return (
     <div className="max-w-5xl mx-auto">
       {showCreditModal && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-          <div className="bg-[#1a1a1a] border border-white/10 rounded-2xl p-8 max-w-sm w-full text-center">
-            <AlertCircle size={40} className="text-yellow-400 mx-auto mb-4" />
-            <h3 className="text-white font-bold text-lg mb-2">{t.credits.insufficient}</h3>
-            <p className="text-gray-400 text-sm mb-6">{t.credits.insufficientDesc}</p>
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50">
+          <Card className="p-8 max-w-sm w-full text-center shadow-[var(--shadow-pop)]">
+            <AlertCircle size={40} className="text-warn mx-auto mb-4" />
+            <h3 className="text-ink font-bold text-lg mb-2 tracking-tight">{t.credits.insufficient}</h3>
+            <p className="text-ink-muted text-sm mb-6">{t.credits.insufficientDesc}</p>
             <div className="flex gap-3">
-              <button onClick={() => setShowCreditModal(false)} className="flex-1 border border-white/10 text-gray-400 py-2.5 rounded-lg text-sm hover:border-white/20 transition">{t.common.cancel}</button>
-              <button onClick={() => router.push('/pricing')} className="flex-1 bg-purple-600 hover:bg-purple-700 text-white py-2.5 rounded-lg text-sm font-semibold transition">{t.credits.buyButton}</button>
+              <Button variant="secondary" onClick={() => setShowCreditModal(false)} className="flex-1">{t.common.cancel}</Button>
+              <Button variant="primary" onClick={() => router.push('/pricing')} className="flex-1">{t.credits.buyButton}</Button>
             </div>
-          </div>
+          </Card>
         </div>
       )}
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-[#1a1a1a] border border-white/10 rounded-2xl p-6 max-w-2xl w-full my-8 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
+          <Card className="p-6 max-w-2xl w-full my-8 max-h-[90vh] overflow-y-auto shadow-[var(--shadow-pop)]">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-white font-bold text-lg">{t.studio.mannequinForm.title}</h3>
-              <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-white"><X size={20} /></button>
+              <h3 className="text-ink font-bold text-lg tracking-tight">{t.studio.mannequinForm.title}</h3>
+              <button onClick={() => setShowModal(false)} className="text-ink-muted hover:text-ink transition"><X size={20} /></button>
             </div>
 
             <label className="block cursor-pointer mb-6">
-              <div className="border-2 border-dashed border-gray-600 rounded-xl p-6 text-center cursor-pointer hover:border-purple-500 transition">
+              <div className="border-2 border-dashed border-line-strong rounded-xl p-6 text-center cursor-pointer hover:border-brand/50 transition">
                 {photoPreview ? (
-                  <img src={photoPreview} alt="preview" className="max-h-40 mx-auto rounded" />
+                  <img src={photoPreview} alt="preview" className="max-h-40 mx-auto rounded-lg" />
                 ) : (
                   <>
-                    <Upload size={24} className="text-gray-500 mx-auto mb-2" />
-                    <p className="text-gray-300">{t.studio.mannequinForm.uploadPhoto}</p>
-                    <p className="text-gray-500 text-sm mt-1">{t.studio.mannequinForm.uploadHint}</p>
+                    <Upload size={24} className="text-ink-faint mx-auto mb-2" />
+                    <p className="text-ink-muted">{t.studio.mannequinForm.uploadPhoto}</p>
+                    <p className="text-ink-faint text-sm mt-1">{t.studio.mannequinForm.uploadHint}</p>
                   </>
                 )}
                 <input type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
               </div>
-              {analyzing && <p className="text-purple-400 text-xs mt-2 text-center">{t.studio.mannequinForm.analyzing}</p>}
+              {analyzing && <p className="text-brand-hi text-xs mt-2 text-center">{t.studio.mannequinForm.analyzing}</p>}
               {analyzedOk && !analyzing && (
-                <div className="bg-green-500/10 border border-green-500/20 text-green-400 text-xs rounded-lg px-3 py-1.5 mt-2 inline-block">
+                <div className="bg-ok/10 border border-ok/20 text-ok text-xs rounded-lg px-3 py-1.5 mt-2 inline-block">
                   {t.studio.mannequinForm.autoDetected}
                 </div>
               )}
             </label>
 
             <div className="space-y-4">
-              <h4 className="text-white text-sm font-semibold">{t.studio.mannequinForm.basicInfo}</h4>
+              <h4 className="text-ink text-sm font-semibold tracking-tight">{t.studio.mannequinForm.basicInfo}</h4>
               <div>
-                <label className="block text-xs text-gray-400 mb-1">{t.studio.mannequinForm.name}</label>
+                <label className="block text-xs text-ink-muted mb-1">{t.studio.mannequinForm.name}</label>
                 <input
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full bg-[#0d0d0d] border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-purple-500"
+                  className="w-full bg-elevated border border-line rounded-lg px-3 py-2 text-ink text-sm focus:outline-none focus:border-brand transition"
                   placeholder={t.studio.mannequinForm.namePlaceholder}
                 />
               </div>
@@ -353,7 +357,7 @@ function MannequinStudioInner() {
                 <Select label={t.studio.mannequinForm.height} value={formData.height} options={HEIGHT_OPTIONS} placeholder={t.studio.mannequinForm.notSelected} onChange={(v) => setFormData({ ...formData, height: v })} />
                 <Select label={t.studio.mannequinForm.size} value={formData.size} options={SIZE_OPTIONS} placeholder={t.studio.mannequinForm.notSelected} onChange={(v) => setFormData({ ...formData, size: v })} />
               </div>
-              <h4 className="text-white text-sm font-semibold pt-2">{t.studio.mannequinForm.appearance}</h4>
+              <h4 className="text-ink text-sm font-semibold pt-2 tracking-tight">{t.studio.mannequinForm.appearance}</h4>
               <div className="grid grid-cols-2 gap-3">
                 <Select label={t.studio.mannequinForm.skinTone} value={formData.skinTone} options={skinOptions} placeholder={t.studio.mannequinForm.notSelected} onChange={(v) => setFormData({ ...formData, skinTone: v })} />
                 <Select label={t.studio.mannequinForm.hairColor} value={formData.hairColor} options={hairColorOptions} placeholder={t.studio.mannequinForm.notSelected} onChange={(v) => setFormData({ ...formData, hairColor: v })} />
@@ -362,66 +366,69 @@ function MannequinStudioInner() {
                 <Select label={t.studio.mannequinForm.ethnicity} value={formData.ethnicity} options={ethnicityOptions} placeholder={t.studio.mannequinForm.notSelected} onChange={(v) => setFormData({ ...formData, ethnicity: v })} />
               </div>
               <div>
-                <label className="block text-xs text-gray-400 mb-1">{t.studio.mannequinForm.customPrompt}</label>
+                <label className="block text-xs text-ink-muted mb-1">{t.studio.mannequinForm.customPrompt}</label>
                 <textarea
                   value={formData.customPrompt}
                   onChange={(e) => setFormData({ ...formData, customPrompt: e.target.value })}
                   rows={3}
-                  className="w-full bg-[#0d0d0d] border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-purple-500 resize-none"
+                  className="w-full bg-elevated border border-line rounded-lg px-3 py-2 text-ink text-sm focus:outline-none focus:border-brand resize-none transition"
                   placeholder={t.studio.mannequinForm.customPromptPlaceholder}
                 />
               </div>
               {error && (
-                <div className="bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
-                  <p className="text-xs text-red-400">{error}</p>
+                <div className="bg-danger/10 border border-danger/20 rounded-lg px-3 py-2">
+                  <p className="text-xs text-danger">{error}</p>
                 </div>
               )}
-              <button
+              <Button
+                variant="primary"
                 onClick={handleCreateMannequin}
                 disabled={creatingMannequin || !formData.name.trim()}
-                className="w-full bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-semibold py-3 rounded-lg transition"
+                loading={creatingMannequin}
+                className="w-full"
               >
                 {creatingMannequin ? t.studio.mannequinForm.submitting : t.studio.mannequinForm.submit}
-              </button>
+              </Button>
             </div>
-          </div>
+          </Card>
         </div>
       )}
 
       <div className="flex items-center justify-between mb-1">
-        <h1 className="text-2xl font-bold text-white">{t.studio.mannequin.title}</h1>
+        <h1 className="text-2xl font-bold text-ink tracking-tight">{t.studio.mannequin.title}</h1>
         <div className="flex items-center gap-2">
           {step === 1 && (
-            <button
+            <Button
+              variant="primary"
+              size="sm"
               onClick={() => { setFormData(EMPTY_FORM); setPhotoPreview(null); setAnalyzedOk(false); setShowModal(true) }}
-              className="flex items-center gap-1.5 bg-purple-600 hover:bg-purple-700 text-white text-sm px-4 py-2 rounded-lg transition"
             >
               <Plus size={14} /> {t.studio.mannequin.newMannequin}
-            </button>
+            </Button>
           )}
           {status === 'completed' && (
-            <button onClick={downloadZip} className="flex items-center gap-1.5 bg-white/10 hover:bg-white/15 text-white text-sm px-4 py-2 rounded-lg transition">
+            <Button variant="secondary" size="sm" onClick={downloadZip}>
               <Download size={14} /> ZIP
-            </button>
+            </Button>
           )}
         </div>
       </div>
-      <p className="text-gray-400 text-sm mb-6">{t.studio.mannequin.subtitle}</p>
+      <p className="text-ink-muted text-sm mb-6">{t.studio.mannequin.subtitle}</p>
 
       {error && status !== 'failed' && !showModal && (
-        <div className="mb-6 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3">
-          <p className="text-sm text-red-400">{error}</p>
+        <div className="mb-6 bg-danger/10 border border-danger/20 rounded-xl px-4 py-3">
+          <p className="text-sm text-danger">{error}</p>
         </div>
       )}
 
       <div className="flex items-center gap-4 mb-8">
         {[1, 2, 3].map((s) => (
           <div key={s} className="flex items-center gap-2">
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${step >= s ? 'bg-purple-600 text-white' : 'bg-white/10 text-gray-500'}`}>{s}</div>
-            <span className={`text-sm ${step >= s ? 'text-white' : 'text-gray-600'}`}>
+            <div className={cn('w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition', step >= s ? 'bg-brand text-ink' : 'bg-white/5 text-ink-faint')}>{s}</div>
+            <span className={cn('text-sm', step >= s ? 'text-ink' : 'text-ink-faint')}>
               {s === 1 ? t.studio.mannequin.steps.select : s === 2 ? t.studio.mannequin.steps.upload : t.studio.mannequin.steps.generate}
             </span>
-            {s < 3 && <div className={`w-12 h-px ${step > s ? 'bg-purple-500' : 'bg-white/10'}`} />}
+            {s < 3 && <div className={cn('w-12 h-px', step > s ? 'bg-brand' : 'bg-line')} />}
           </div>
         ))}
       </div>
@@ -429,17 +436,17 @@ function MannequinStudioInner() {
       {step === 1 && (
         <div>
           {mannequinsLoading ? (
-            <p className="text-gray-500 text-sm">{t.studio.mannequin.loading}</p>
+            <p className="text-ink-faint text-sm">{t.studio.mannequin.loading}</p>
           ) : mannequins.length === 0 ? (
             <div className="text-center py-16">
-              <ImageIcon size={40} className="text-gray-600 mx-auto mb-4" />
-              <p className="text-gray-400 mb-6">{t.studio.mannequin.noMannequins}</p>
-              <button
+              <ImageIcon size={40} className="text-ink-faint mx-auto mb-4" />
+              <p className="text-ink-muted mb-6">{t.studio.mannequin.noMannequins}</p>
+              <Button
+                variant="primary"
                 onClick={() => { setFormData(EMPTY_FORM); setPhotoPreview(null); setAnalyzedOk(false); setShowModal(true) }}
-                className="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white px-5 py-2.5 rounded-lg transition"
               >
                 <Plus size={16} /> {t.studio.mannequin.createFirst}
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="grid grid-cols-3 gap-4 mb-6">
@@ -447,38 +454,39 @@ function MannequinStudioInner() {
                 <button
                   key={m.id}
                   onClick={() => setSelectedMannequin(m)}
-                  className={`bg-[#111111] border rounded-xl p-4 text-left transition ${
-                    selectedMannequin?.id === m.id ? 'border-purple-500 shadow-[0_0_0_3px_rgba(168,85,247,0.2)]' : 'border-white/10 hover:border-white/20'
-                  }`}
+                  className={cn(
+                    'bg-surface border rounded-2xl p-4 text-left transition',
+                    selectedMannequin?.id === m.id ? 'border-brand ring-2 ring-brand/30 shadow-[var(--shadow-pop)]' : 'border-line hover:border-brand/40'
+                  )}
                 >
                   {m.referencePhotoUrl && (
-                    <div className="w-full aspect-[2/3] rounded-lg mb-3 overflow-hidden bg-[#0d0d0d]">
+                    <div className="w-full aspect-[2/3] rounded-lg mb-3 overflow-hidden bg-elevated">
                       <img src={m.referencePhotoUrl} alt={m.name} className="w-full h-full object-cover" />
                     </div>
                   )}
-                  <p className="text-base font-bold text-white truncate">{m.name}</p>
+                  <p className="text-base font-bold text-ink truncate">{m.name}</p>
                   <div className="flex items-center gap-2 mt-2 flex-wrap">
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${m.gender === 'Kadın' || m.gender === 'Female' ? 'bg-purple-500/20 text-purple-300' : 'bg-blue-500/20 text-blue-300'}`}>
+                    <Badge tone={m.gender === 'Kadın' || m.gender === 'Female' ? 'brand' : 'neutral'}>
                       {m.gender}
-                    </span>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-white/5 text-gray-400">
+                    </Badge>
+                    <Badge tone="neutral">
                       {m.createdFrom === 'photo' ? t.studio.mannequin.fromPhoto : t.studio.mannequin.manual}
-                    </span>
+                    </Badge>
                   </div>
-                  <p className="text-xs text-gray-500 mt-2">{m.height || '-'} • {m.size || '-'}</p>
+                  <p className="text-xs text-ink-faint mt-2">{m.height || '-'} • {m.size || '-'}</p>
                 </button>
               ))}
             </div>
           )}
           {mannequins.length > 0 && (
             <div className="flex justify-end">
-              <button
+              <Button
+                variant="primary"
                 onClick={() => setStep(2)}
                 disabled={!selectedMannequin}
-                className="bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-semibold px-6 py-2.5 rounded-lg transition"
               >
                 {t.common.next} →
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -486,23 +494,24 @@ function MannequinStudioInner() {
 
       {step === 2 && selectedMannequin && (
         <div className="max-w-xl">
-          <div className="mb-6 bg-[#111111] border border-white/10 rounded-xl p-3 flex items-center gap-3">
-            <span className={`text-xs px-2 py-0.5 rounded-full ${selectedMannequin.gender === 'Kadın' || selectedMannequin.gender === 'Female' ? 'bg-purple-500/20 text-purple-300' : 'bg-blue-500/20 text-blue-300'}`}>
+          <div className="mb-6 bg-surface border border-line rounded-2xl p-3 flex items-center gap-3">
+            <Badge tone={selectedMannequin.gender === 'Kadın' || selectedMannequin.gender === 'Female' ? 'brand' : 'neutral'}>
               {selectedMannequin.gender}
-            </span>
-            <p className="text-white font-medium">{selectedMannequin.name}</p>
+            </Badge>
+            <p className="text-ink font-medium">{selectedMannequin.name}</p>
           </div>
 
           <div
             {...productDropzone.getRootProps()}
-            className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition mb-4 ${
-              productDropzone.isDragActive ? 'border-purple-500 bg-purple-500/10' : 'border-white/10 hover:border-white/20'
-            }`}
+            className={cn(
+              'border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition mb-4',
+              productDropzone.isDragActive ? 'border-brand bg-brand/10' : 'border-line hover:border-brand/40'
+            )}
           >
             <input {...productDropzone.getInputProps()} />
-            <Upload size={28} className="text-gray-500 mx-auto mb-2" />
-            <p className="text-sm text-gray-300">{t.studio.mannequin.uploadProduct}</p>
-            <p className="text-xs text-gray-500 mt-1">{t.studio.mannequin.uploadProductHint}</p>
+            <Upload size={28} className="text-ink-faint mx-auto mb-2" />
+            <p className="text-sm text-ink-muted">{t.studio.mannequin.uploadProduct}</p>
+            <p className="text-xs text-ink-faint mt-1">{t.studio.mannequin.uploadProductHint}</p>
           </div>
 
           {productFiles.length > 0 && (
@@ -510,7 +519,7 @@ function MannequinStudioInner() {
               {productFiles.map((f, i) => (
                 <div key={i} className="relative aspect-square">
                   <img src={URL.createObjectURL(f)} alt="" className="w-full h-full object-cover rounded-lg" />
-                  <button onClick={() => setProductFiles((p) => p.filter((_, idx) => idx !== i))} className="absolute -top-1 -right-1 bg-red-500 rounded-full p-1">
+                  <button onClick={() => setProductFiles((p) => p.filter((_, idx) => idx !== i))} className="absolute -top-1 -right-1 bg-danger text-ink rounded-full p-1">
                     <X size={10} />
                   </button>
                 </div>
@@ -519,48 +528,50 @@ function MannequinStudioInner() {
           )}
 
           <div className="mb-4">
-            <label className="block text-sm text-gray-400 mb-1">{t.studio.mannequin.productName} *</label>
+            <label className="block text-sm text-ink-muted mb-1">{t.studio.mannequin.productName} *</label>
             <input
               value={productName}
               onChange={(e) => setProductName(e.target.value)}
-              className="w-full bg-[#1a1a1a] border border-white/10 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-purple-500"
+              className="w-full bg-elevated border border-line rounded-lg px-3 py-2.5 text-ink text-sm focus:outline-none focus:border-brand transition"
               placeholder={t.studio.mannequin.productNamePlaceholder}
             />
           </div>
 
           <div
             {...backgroundDropzone.getRootProps()}
-            className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition mb-6 ${
-              backgroundDropzone.isDragActive ? 'border-purple-500 bg-purple-500/10' : 'border-white/10 hover:border-white/20'
-            }`}
+            className={cn(
+              'border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition mb-6',
+              backgroundDropzone.isDragActive ? 'border-brand bg-brand/10' : 'border-line hover:border-brand/40'
+            )}
           >
             <input {...backgroundDropzone.getInputProps()} />
             {backgroundFile ? (
               <div className="flex items-center justify-center gap-3">
-                <img src={URL.createObjectURL(backgroundFile)} alt="" className="w-16 h-16 object-cover rounded" />
-                <button onClick={(e) => { e.stopPropagation(); setBackgroundFile(null) }} className="text-red-400 text-xs hover:text-red-300">
+                <img src={URL.createObjectURL(backgroundFile)} alt="" className="w-16 h-16 object-cover rounded-lg" />
+                <button onClick={(e) => { e.stopPropagation(); setBackgroundFile(null) }} className="text-danger text-xs hover:text-danger/80 transition">
                   {t.studio.mannequin.remove}
                 </button>
               </div>
             ) : (
               <>
-                <p className="text-sm text-gray-300">{t.studio.mannequin.backgroundImage} ({t.common.optional})</p>
-                <p className="text-xs text-gray-500 mt-1">{t.studio.mannequin.backgroundHint}</p>
+                <p className="text-sm text-ink-muted">{t.studio.mannequin.backgroundImage} ({t.common.optional})</p>
+                <p className="text-xs text-ink-faint mt-1">{t.studio.mannequin.backgroundHint}</p>
               </>
             )}
           </div>
 
           <div className="flex gap-3">
-            <button onClick={() => setStep(1)} className="border border-white/10 hover:border-white/20 text-gray-400 hover:text-white px-4 py-2.5 rounded-lg text-sm transition">
+            <Button variant="secondary" onClick={() => setStep(1)}>
               ← {t.common.back}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="primary"
               onClick={() => setStep(3)}
               disabled={productFiles.length === 0 || !productName.trim()}
-              className="bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-semibold px-6 py-2.5 rounded-lg transition ml-auto"
+              className="ml-auto"
             >
               {t.common.next} →
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -568,22 +579,25 @@ function MannequinStudioInner() {
       {step === 3 && selectedMannequin && (
         <div className="flex gap-6">
           <div className="w-72 flex-shrink-0 space-y-4">
-            <div className="bg-[#111111] border border-white/10 rounded-xl p-4 space-y-2">
-              <p className="text-xs text-gray-500">{t.studio.mannequin.selectedMannequin}</p>
-              <p className="text-white font-semibold">{selectedMannequin.name}</p>
-              <p className="text-xs text-gray-500 mt-3">{t.studio.mannequin.product}</p>
-              <p className="text-white text-sm">{productName}</p>
-              <p className="text-xs text-gray-500 mt-3">{productFiles.length} {t.studio.mannequin.productImages}</p>
+            <div className="bg-surface border border-line rounded-2xl p-4 space-y-2">
+              <p className="text-xs text-ink-faint">{t.studio.mannequin.selectedMannequin}</p>
+              <p className="text-ink font-semibold">{selectedMannequin.name}</p>
+              <p className="text-xs text-ink-faint mt-3">{t.studio.mannequin.product}</p>
+              <p className="text-ink text-sm">{productName}</p>
+              <p className="text-xs text-ink-faint mt-3">{productFiles.length} {t.studio.mannequin.productImages}</p>
             </div>
 
             <div>
-              <label className="block text-sm text-gray-400 mb-2">{t.studio.quickSet.quality}</label>
+              <label className="block text-sm text-ink-muted mb-2">{t.studio.quickSet.quality}</label>
               <div className="flex gap-2">
                 {(['1k', '2k', '4k'] as QualityOption[]).map((q) => (
                   <button
                     key={q}
                     onClick={() => setQuality(q)}
-                    className={`flex-1 py-2 text-sm font-medium rounded-lg border transition ${quality === q ? 'bg-purple-600 border-purple-600 text-white' : 'bg-[#1a1a1a] border-white/10 text-gray-400 hover:border-white/20'}`}
+                    className={cn(
+                      'flex-1 py-2 text-sm font-medium rounded-lg border transition',
+                      quality === q ? 'bg-brand border-brand text-ink' : 'bg-elevated border-line text-ink-muted hover:border-brand/40'
+                    )}
                   >
                     {q.toUpperCase()}
                   </button>
@@ -592,52 +606,54 @@ function MannequinStudioInner() {
             </div>
 
             <div>
-              <label className="block text-sm text-gray-400 mb-2">{t.studio.mannequin.poses}</label>
+              <label className="block text-sm text-ink-muted mb-2">{t.studio.mannequin.poses}</label>
               <div className="grid grid-cols-2 gap-2">
                 {POSE_IDS.map((id) => (
-                  <label key={id} className="flex items-center gap-2 bg-[#1a1a1a] border border-white/10 rounded-lg px-3 py-2 cursor-pointer hover:border-white/20 transition">
+                  <label key={id} className="flex items-center gap-2 bg-elevated border border-line rounded-lg px-3 py-2 cursor-pointer hover:border-brand/40 transition">
                     <input
                       type="checkbox"
                       checked={selectedPoses.includes(id)}
                       onChange={() => togglePose(id)}
-                      className="accent-purple-600"
+                      className="accent-brand"
                     />
-                    <span className="text-xs text-gray-300">{getPoseName(id)}</span>
+                    <span className="text-xs text-ink-muted">{getPoseName(id)}</span>
                   </label>
                 ))}
               </div>
             </div>
 
-            <div className="text-xs text-gray-500 text-center">
-              <span className="text-yellow-400 font-medium">{selectedPoses.length} {t.studio.mannequin.productImages} × 1 = {selectedPoses.length} {t.common.credits}</span>
+            <div className="text-xs text-ink-faint text-center">
+              <span className="text-warn font-medium">{selectedPoses.length} {t.studio.mannequin.productImages} × 1 = {selectedPoses.length} {t.common.credits}</span>
             </div>
 
-            <button
+            <Button
+              variant="primary"
               onClick={handleGenerate}
               disabled={loading || status === 'processing' || selectedPoses.length === 0}
-              className="w-full bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-semibold py-3 rounded-lg transition"
+              loading={loading || status === 'processing'}
+              className="w-full"
             >
               {loading || status === 'processing' ? t.studio.mannequin.generating : t.studio.mannequin.generateButton}
-            </button>
+            </Button>
 
-            <button onClick={() => setStep(2)} className="w-full border border-white/10 hover:border-white/20 text-gray-400 hover:text-white px-4 py-2 rounded-lg text-sm transition">
+            <Button variant="secondary" onClick={() => setStep(2)} className="w-full">
               ← {t.common.back}
-            </button>
+            </Button>
           </div>
 
-          <div className="flex-1 bg-[#111111] border border-white/10 rounded-2xl p-6">
+          <Card className="flex-1 p-6">
             {status === 'idle' && (
               <div className="h-full flex flex-col items-center justify-center text-center min-h-[400px]">
-                <ImageIcon size={32} className="text-gray-600 mb-3" />
-                <p className="text-gray-500">{t.studio.quickSet.emptyState}</p>
+                <ImageIcon size={32} className="text-ink-faint mb-3" />
+                <p className="text-ink-muted">{t.studio.quickSet.emptyState}</p>
               </div>
             )}
             {status === 'processing' && (
               <div>
-                <p className="text-white font-medium mb-4">{t.studio.mannequin.processing} ({selectedPoses.length})</p>
+                <p className="text-ink font-medium mb-4">{t.studio.mannequin.processing} ({selectedPoses.length})</p>
                 <div className="grid grid-cols-3 gap-3">
                   {Array.from({ length: selectedPoses.length }).map((_, i) => (
-                    <div key={i} className="aspect-[9/16] rounded-xl bg-purple-500/10 animate-pulse" />
+                    <div key={i} className="aspect-[9/16] rounded-xl bg-brand/10 animate-pulse" />
                   ))}
                 </div>
               </div>
@@ -645,12 +661,12 @@ function MannequinStudioInner() {
             {status === 'completed' && (
               <div>
                 <div className="flex justify-between items-center mb-4">
-                  <p className="text-white font-medium">{results.length} {t.studio.mannequin.results}</p>
-                  <div className="flex gap-2">
-                    <button onClick={downloadZip} className="flex items-center gap-1.5 bg-white/10 hover:bg-white/15 text-white text-xs px-3 py-1.5 rounded-lg transition">
+                  <p className="text-ink font-medium">{results.length} {t.studio.mannequin.results}</p>
+                  <div className="flex gap-2 items-center">
+                    <Button variant="secondary" size="sm" onClick={downloadZip}>
                       <Download size={12} /> ZIP
-                    </button>
-                    <button onClick={reset} className="text-gray-500 hover:text-white text-sm transition">{t.studio.mannequin.newSet}</button>
+                    </Button>
+                    <button onClick={reset} className="text-ink-faint hover:text-ink text-sm transition">{t.studio.mannequin.newSet}</button>
                   </div>
                 </div>
                 <div className="grid grid-cols-3 gap-3">
@@ -664,8 +680,8 @@ function MannequinStudioInner() {
                         zoomLevel={2.5}
                       />
                       <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition rounded-xl flex flex-col items-center justify-center gap-2 pointer-events-none">
-                        <p className="text-white text-xs font-medium">{poseNames[i] ?? `${t.studio.mannequin.poseLabel} ${i + 1}`}</p>
-                        <a href={url} download={`${productName}-${poseNames[i] ?? `pose-${i + 1}`}.jpg`} className="pointer-events-auto flex items-center gap-1 bg-white/20 hover:bg-white/30 text-white text-xs px-3 py-1.5 rounded-lg transition" onClick={e => e.stopPropagation()}>
+                        <p className="text-ink text-xs font-medium">{poseNames[i] ?? `${t.studio.mannequin.poseLabel} ${i + 1}`}</p>
+                        <a href={url} download={`${productName}-${poseNames[i] ?? `pose-${i + 1}`}.jpg`} className="pointer-events-auto flex items-center gap-1 bg-white/20 hover:bg-white/30 text-ink text-xs px-3 py-1.5 rounded-lg transition" onClick={e => e.stopPropagation()}>
                           <Download size={12} /> {t.common.download}
                         </a>
                       </div>
@@ -676,14 +692,14 @@ function MannequinStudioInner() {
             )}
             {status === 'failed' && (
               <div className="h-full flex flex-col items-center justify-center text-center min-h-[400px]">
-                <div className="w-full bg-red-500/10 border border-red-500/20 rounded-xl p-4 mb-4">
-                  <p className="text-red-400 font-medium">{t.studio.mannequin.failed}</p>
-                  <p className="text-gray-500 text-sm mt-1">{error}</p>
+                <div className="w-full bg-danger/10 border border-danger/20 rounded-xl p-4 mb-4">
+                  <p className="text-danger font-medium">{t.studio.mannequin.failed}</p>
+                  <p className="text-ink-faint text-sm mt-1">{error}</p>
                 </div>
-                <button onClick={reset} className="text-purple-400 hover:text-purple-300 text-sm">{t.studio.mannequin.tryAgain}</button>
+                <button onClick={reset} className="text-brand-hi hover:text-brand text-sm transition">{t.studio.mannequin.tryAgain}</button>
               </div>
             )}
-          </div>
+          </Card>
         </div>
       )}
       <ImageLightbox
@@ -698,11 +714,11 @@ function MannequinStudioInner() {
 function Select({ label, value, options, placeholder, onChange }: { label: string; value: string; options: string[]; placeholder?: string; onChange: (v: string) => void }) {
   return (
     <div>
-      <label className="block text-xs text-gray-400 mb-1">{label}</label>
+      <label className="block text-xs text-ink-muted mb-1">{label}</label>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-[#0d0d0d] border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-purple-500"
+        className="w-full bg-elevated border border-line rounded-lg px-3 py-2 text-ink text-sm focus:outline-none focus:border-brand transition"
       >
         {placeholder !== undefined && <option value="">{placeholder}</option>}
         {options.map((o) => <option key={o} value={o}>{o}</option>)}
@@ -713,7 +729,7 @@ function Select({ label, value, options, placeholder, onChange }: { label: strin
 
 export default function MannequinStudioPage() {
   return (
-    <Suspense fallback={<div className="text-gray-500 p-8 animate-pulse" />}>
+    <Suspense fallback={<div className="text-ink-faint p-8 animate-pulse" />}>
       <MannequinStudioInner />
     </Suspense>
   )
