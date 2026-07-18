@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
     "pg",
     "bcryptjs",
     "jsonwebtoken",
+    "iyzipay",
   ],
 };
 

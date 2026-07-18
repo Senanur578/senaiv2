@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
+import { paymentsEnabled } from '@/lib/payments'
 
-// Public: aktif kredi paketleri (fiyatlar DB'den). Landing + /pricing bunu kullanır.
+// Public: aktif kredi paketleri (fiyatlar DB'den) + ödeme bayrağı. Landing + /pricing bunu kullanır.
 export async function GET() {
   try {
     const packages = await prisma.creditPackage.findMany({
@@ -8,8 +9,8 @@ export async function GET() {
       orderBy: { sortOrder: 'asc' },
       select: { id: true, name: true, credits: true, priceTRY: true, highlight: true },
     })
-    return Response.json({ packages })
+    return Response.json({ packages, paymentsEnabled: paymentsEnabled() })
   } catch {
-    return Response.json({ packages: [] }, { status: 200 })
+    return Response.json({ packages: [], paymentsEnabled: paymentsEnabled() }, { status: 200 })
   }
 }

@@ -313,7 +313,8 @@ self.__SERVER_FILES_MANIFEST={
       "@prisma/adapter-pg",
       "pg",
       "bcryptjs",
-      "jsonwebtoken"
+      "jsonwebtoken",
+      "iyzipay"
     ],
     "turbopack": {
       "root": "/Users/tekin/Desktop/Tekin/senaiv2-nisan24"

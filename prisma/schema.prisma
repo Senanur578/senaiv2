@@ -69,6 +69,7 @@ model Purchase {
   iyzicoPaymentId String?
   conversationId  String?
   buyerSnapshot   Json?
+  contractAcceptedAt DateTime?
   createdAt       DateTime       @default(now())
   paidAt          DateTime?
   CreditPackage   CreditPackage  @relation(fields: [packageId], references: [id])

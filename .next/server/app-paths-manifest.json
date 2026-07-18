@@ -25,7 +25,11 @@
   "/api/mannequins/analyze/route": "app/api/mannequins/analyze/route.js",
   "/api/mannequins/route": "app/api/mannequins/route.js",
   "/api/packages/route": "app/api/packages/route.js",
+  "/api/payment/callback/route": "app/api/payment/callback/route.js",
+  "/api/payment/checkout/route": "app/api/payment/checkout/route.js",
+  "/api/payment/history/route": "app/api/payment/history/route.js",
   "/api/test-imagen/route": "app/api/test-imagen/route.js",
+  "/api/user/billing/route": "app/api/user/billing/route.js",
   "/favicon.ico/route": "app/favicon.ico/route.js",
   "/hakkimizda/page": "app/hakkimizda/page.js",
   "/legal/gizlilik/page": "app/legal/gizlilik/page.js",
@@ -33,5 +37,7 @@
   "/legal/kvkk/page": "app/legal/kvkk/page.js",
   "/legal/mesafeli-satis/page": "app/legal/mesafeli-satis/page.js",
   "/legal/teslimat-iade/page": "app/legal/teslimat-iade/page.js",
-  "/page": "app/page.js"
+  "/page": "app/page.js",
+  "/payment/failed/page": "app/payment/failed/page.js",
+  "/payment/success/page": "app/payment/success/page.js"
 }

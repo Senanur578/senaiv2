@@ -25,7 +25,11 @@
   "/api/mannequins/analyze/route": "/api/mannequins/analyze",
   "/api/mannequins/route": "/api/mannequins",
   "/api/packages/route": "/api/packages",
+  "/api/payment/callback/route": "/api/payment/callback",
+  "/api/payment/checkout/route": "/api/payment/checkout",
+  "/api/payment/history/route": "/api/payment/history",
   "/api/test-imagen/route": "/api/test-imagen",
+  "/api/user/billing/route": "/api/user/billing",
   "/favicon.ico/route": "/favicon.ico",
   "/hakkimizda/page": "/hakkimizda",
   "/legal/gizlilik/page": "/legal/gizlilik",
@@ -33,5 +37,7 @@
   "/legal/kvkk/page": "/legal/kvkk",
   "/legal/mesafeli-satis/page": "/legal/mesafeli-satis",
   "/legal/teslimat-iade/page": "/legal/teslimat-iade",
-  "/page": "/"
+  "/page": "/",
+  "/payment/failed/page": "/payment/failed",
+  "/payment/success/page": "/payment/success"
 }

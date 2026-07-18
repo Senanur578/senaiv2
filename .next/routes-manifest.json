@@ -121,10 +121,34 @@
       "namedRegex": "^/api/packages(?:/)?$"
     },
     {
+      "page": "/api/payment/callback",
+      "regex": "^/api/payment/callback(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/payment/callback(?:/)?$"
+    },
+    {
+      "page": "/api/payment/checkout",
+      "regex": "^/api/payment/checkout(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/payment/checkout(?:/)?$"
+    },
+    {
+      "page": "/api/payment/history",
+      "regex": "^/api/payment/history(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/payment/history(?:/)?$"
+    },
+    {
       "page": "/api/test-imagen",
       "regex": "^/api/test\\-imagen(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/api/test\\-imagen(?:/)?$"
+    },
+    {
+      "page": "/api/user/billing",
+      "regex": "^/api/user/billing(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/user/billing(?:/)?$"
     },
     {
       "page": "/dashboard",
@@ -191,6 +215,18 @@
       "regex": "^/mannequins(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/mannequins(?:/)?$"
+    },
+    {
+      "page": "/payment/failed",
+      "regex": "^/payment/failed(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/payment/failed(?:/)?$"
+    },
+    {
+      "page": "/payment/success",
+      "regex": "^/payment/success(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/payment/success(?:/)?$"
     },
     {
       "page": "/pricing",
