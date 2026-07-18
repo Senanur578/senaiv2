@@ -36,6 +36,8 @@ export interface NanoBananaParams {
   sceneRefBase64?: string
   aspectRatio?: string
   imageSize?: string
+  // Düşük değer = referansa daha sadık (ürün korumada tercih edilir). Varsayılan 0.4.
+  temperature?: number
 }
 
 export async function generateWithNanaBanana(
@@ -76,7 +78,7 @@ export async function generateWithNanaBanana(
     contents: [{ role: 'user', parts }],
     generationConfig: {
       responseModalities: ['IMAGE'],
-      temperature: 0.4,
+      temperature: typeof params.temperature === 'number' ? params.temperature : 0.4,
       ...(Object.keys(imageConfig).length ? { imageConfig } : {}),
     },
   }
@@ -198,6 +200,7 @@ export async function generateProductPose(params: {
   posePrompt: string
   aspectRatio?: string
   imageSize?: string
+  temperature?: number
 }): Promise<Buffer> {
   try {
     const { buffer } = await generateWithNanaBanana({
@@ -207,6 +210,7 @@ export async function generateProductPose(params: {
       sceneRefBase64: params.sceneRefBase64,
       aspectRatio: params.aspectRatio || '9:16',
       imageSize: params.imageSize,
+      temperature: params.temperature,
     })
     return buffer
   } catch (err) {

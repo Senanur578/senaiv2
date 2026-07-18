@@ -28,12 +28,17 @@ async function markGeneration(jobId: string, data: any) {
   }
 }
 
-// PRODUCT_LOCK — her karede zorunlu (değişmez).
-const PRODUCT_LOCK = 'PRODUCT INTEGRITY — MANDATORY, OVERRIDES ANY CONFLICTING INSTRUCTION: '
-  + 'Reproduce the product from the reference image exactly. Its colour, logo, brand marks, '
-  + 'printed or embroidered text, pattern, print placement, texture, material, stitching, hardware '
-  + 'and overall shape MUST NOT be altered. Do not add, remove, translate, redraw or restyle any '
-  + 'text or logo. Do not change proportions or invent details that are not in the reference.'
+// PRODUCT_LOCK — her karede zorunlu (değişmez). Kategori-nötr (giysi, ayakkabı, çanta, aksesuar...).
+const PRODUCT_LOCK = 'PRODUCT IDENTITY LOCK — MANDATORY, OVERRIDES ANY CONFLICTING INSTRUCTION: '
+  + 'The item shown MUST be the EXACT SAME physical product as in the product reference image (Image 1). '
+  + 'Reproduce with 100% accuracy: the exact colour and colour tone(s); every strap, band, panel, part and its '
+  + 'exact arrangement and crossing; buckles, hardware, fastenings, zippers, laces and velcro; the sole, base, '
+  + 'heel and platform; all stitching; texture and material finish (leather, metallic, fabric etc.); any logo, '
+  + 'brand mark, printed or embroidered text; pattern and print placement; and all proportions. '
+  + 'Only the camera angle, framing, background and — for model shots — the wearer and pose may change. '
+  + 'STRICTLY FORBIDDEN (negative): different design, altered or rearranged straps/bands, modified buckle, '
+  + 'modified or restyled sole/heel, colour shift, added or removed parts, changed pattern/logo/text, different '
+  + 'silhouette, or inventing any detail not present in the reference. When in doubt, copy the detail exactly from Image 1.'
 const GROUNDING = 'LIGHTING AND SHADOW: Light direction, colour temperature and intensity must match the scene. '
   + 'Cast a soft, physically plausible contact shadow where the product meets the surface. '
   + 'The product must NOT look pasted, cut out, or floating.'
@@ -49,14 +54,14 @@ const STYLE_PROMPTS: Record<string, string> = {
 // 8 kare tanımı. model:true → model üzeri (K6 referans üretir). modelRef:true → K6 çıktısını referans alır (aynı model).
 type Frame = { id: string; label: string; model?: boolean; modelRef?: boolean; prompt: (p: string) => string }
 const FRAMES: Frame[] = [
-  { id: '01-ana', label: 'Ana (beyaz fon, ön)', prompt: (p) => `Front-facing e-commerce product photo of the ${p} on a pure seamless white background (#FFFFFF). Product centered, filling about 80% of the frame, perfectly sharp, soft professional studio lighting, no props.` },
-  { id: '02-arka', label: 'Arka görünüm', prompt: (p) => `Back view of the exact same ${p} on a pure seamless white background, centered, professional e-commerce studio lighting.` },
-  { id: '03-yan', label: 'Yan / 45°', prompt: (p) => `Three-quarter 45-degree angle view of the exact same ${p} on a pure white background, showing depth and side profile, studio lighting.` },
-  { id: '04-detay-kumas', label: 'Detay — kumaş', prompt: (p) => `Extreme macro close-up of the fabric and material texture of the ${p}, showing weave, knit and surface detail in sharp focus, soft even lighting.` },
-  { id: '05-detay-yaka', label: 'Detay — yaka/dikiş', prompt: (p) => `Close-up detail shot of the collar, seams, buttons and stitching of the ${p}, highlighting craftsmanship and construction quality.` },
-  { id: '06-model-on', label: 'Model üzeri — ön', model: true, prompt: (p) => `A professional fashion model wearing the ${p}, natural confident front-facing pose, clean light-grey studio background, full outfit visible, editorial e-commerce quality.` },
-  { id: '07-model-arka', label: 'Model üzeri — arka/yan', modelRef: true, prompt: (p) => `The SAME fashion model and the SAME ${p} from the reference image, now photographed from the back and side. Keep the identical model (same face, hair, skin tone, body) and the identical garment. Natural pose, same studio background and lighting.` },
-  { id: '08-ghost', label: 'Ghost mannequin', prompt: (p) => `Ghost mannequin (invisible mannequin) effect of the ${p} on a pure white background: the garment holds its worn 3D shape as if worn by an invisible person, hollow neckline visible, professional e-commerce style.` },
+  { id: '01-ana', label: 'Ana (beyaz fon, ön)', prompt: (p) => `Front-facing e-commerce catalog photo of the exact same ${p} from the product reference, on a pure seamless white background (#FFFFFF). Product centered, filling about 80% of the frame, perfectly sharp, soft professional studio lighting, no props. Reproduce every detail of the product identically.` },
+  { id: '02-arka', label: 'Arka görünüm', prompt: (p) => `Back view of the exact same ${p} from the product reference, on a pure seamless white background, centered, professional e-commerce studio lighting. Same colours, parts, hardware and proportions as the reference.` },
+  { id: '03-yan', label: 'Yan / 45°', prompt: (p) => `Three-quarter 45-degree angle view of the exact same ${p} from the product reference, on a pure white background, showing depth and side profile, studio lighting. Keep every part and detail identical to the reference.` },
+  { id: '04-detay-kumas', label: 'Detay — malzeme', prompt: (p) => `Extreme macro close-up of the main material and surface of the exact same ${p} from the product reference, showing its real texture, colour tone and finish exactly as in the reference. Do not invent any texture or detail that is not in the reference.` },
+  { id: '05-detay-yaka', label: 'Detay — yapı/dikiş', prompt: (p) => `Close-up detail of the key construction of the exact same ${p} from the product reference — its edges, seams, stitching, fastenings and hardware exactly as in the reference — highlighting real craftsmanship. Do not add or redesign any part.` },
+  { id: '06-model-on', label: 'Model üzeri — ön', model: true, prompt: (p) => `A professional model presenting the exact same ${p} from the product reference, worn or used naturally as appropriate for this product type (on the body, feet, shoulder or in hand). Natural confident front-facing pose, clean light-grey studio background, editorial e-commerce quality. The product itself must stay 100% identical to the reference — same colours, straps, hardware, sole and proportions; only the model and pose are new.` },
+  { id: '07-model-arka', label: 'Model üzeri — arka/yan', modelRef: true, prompt: (p) => `The SAME model as in the second reference image, now photographed from the back and 3/4 side. Keep the identical model (same face, hair, skin tone, body, pose family). The product being worn/used MUST be the exact same ${p} taken ONLY from the product reference (Image 1) — reproduce its colours, straps, hardware, sole and every detail identically. Same studio background and lighting.` },
+  { id: '08-ghost', label: 'Ürün display', prompt: (p) => `The exact same ${p} from the product reference, presented on a pure seamless white background in a clean three-quarter display view, showing its full three-dimensional form as if held in shape, with NO visible person, hands or mannequin. Reproduce every detail of the product identically to the reference; do not restyle it.` },
 ]
 
 async function renderFix5(buf: Buffer, w: number, h: number, jpegQuality: number): Promise<Buffer> {
@@ -112,28 +117,33 @@ export async function processTrendyolSet(job: any) {
   for (const frame of frames) {
     try {
       const basePrompt = frame.prompt(productName || 'ürün')
-      // K6'da kullanıcı model referansı varsa: rol lejantını ekle (Image 1 = ürün kilitli, Image 2 = model görünümü).
-      const useUserModel = !!frame.model && !!userModelRefBase64
-      const roleClause = useUserModel
-        ? `\nREFERENCE IMAGES: Image 1 = THE PRODUCT (locked, reproduce exactly). Image 2 = MODEL reference — use it ONLY for the model's appearance (face, hair, skin tone, body) and pose; take NO garment/product from it.`
-        : ''
+      // ÜRÜN HER KAREDE Image 1 = ORİJİNAL kullanıcı görseli (kilitli). Üretilmiş çıktı ASLA ürün referansı olmaz → zincirleme sapma engellenir.
+      // Image 2 (model görünümü): K6 kullanıcı model referansını; K7 (modelRef) aynı modeli korumak için K6 çıktısını alır — AMA ürünü değil.
+      const modelAppearanceRef: string | undefined =
+        (frame.model && userModelRefBase64) ? userModelRefBase64
+          : (frame.modelRef && modelRefBase64) ? modelRefBase64
+            : undefined
+      const roleClause = (frame.model && userModelRefBase64)
+        ? `\nREFERENCE IMAGES: Image 1 = THE PRODUCT (locked, reproduce exactly). Image 2 = MODEL reference — use it ONLY for the model's appearance (face, hair, skin tone, body) and pose; take NO product from it.`
+        : (frame.modelRef && modelRefBase64)
+          ? `\nREFERENCE IMAGES: Image 1 = THE PRODUCT (locked — the product comes ONLY from here, reproduce every detail exactly). Image 2 = the SAME model from the previous shot — keep the same person and pose family, but take NO product detail whatsoever from Image 2.`
+          : ''
       // Sahne referansı (madde 4) yalnızca model kareleri için anlamlı (ortam/ışık); ürün karelerinde beyaz fon şart.
       const sceneForFrame = frame.model ? sceneRefBase64 : undefined
       const sceneClause = sceneForFrame
-        ? `\nSCENE reference (last image) = use ONLY for environment, lighting and mood; take NO product or garment from it.`
+        ? `\nSCENE reference (last image) = use ONLY for environment, lighting and mood; take NO product from it.`
         : ''
       const styleLine = styleClause ? `\n${styleClause}` : ''
       const extraLine = extraPrompt ? `\nAdditional art direction: ${extraPrompt}` : ''
       const fullPrompt = `${basePrompt}${roleClause}${sceneClause}${styleLine}${extraLine}\n${GROUNDING}\n${PRODUCT_LOCK}`
-      // K7 aynı modeli korumak için K6 çıktısını referans alır; diğerleri ürün referansı.
-      const refImage = frame.modelRef && modelRefBase64 ? modelRefBase64 : productBase64
       const raw = await generateProductPose({
-        productImageBase64: refImage,
-        modelRefBase64: useUserModel ? userModelRefBase64 : undefined,
+        productImageBase64: productBase64, // her zaman orijinal ürün (Image 1)
+        modelRefBase64: modelAppearanceRef, // Image 2: model görünümü (varsa)
         sceneRefBase64: sceneForFrame,
         posePrompt: fullPrompt,
         aspectRatio: geminiAspect,
         imageSize: '1K',
+        temperature: 0.2, // ürün sadakati için düşük (yeniden yorumlamayı azaltır)
       })
       if (!raw) { wlog(`  ${frame.id}: görsel üretilemedi, atlanıyor`); continue }
       const rendered = await renderFix5(raw, targetWidth, targetHeight, jpegQuality)
