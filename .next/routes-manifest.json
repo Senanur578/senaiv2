@@ -139,6 +139,36 @@
       "namedRegex": "^/history(?:/)?$"
     },
     {
+      "page": "/legal/gizlilik",
+      "regex": "^/legal/gizlilik(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/legal/gizlilik(?:/)?$"
+    },
+    {
+      "page": "/legal/kullanim-kosullari",
+      "regex": "^/legal/kullanim\\-kosullari(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/legal/kullanim\\-kosullari(?:/)?$"
+    },
+    {
+      "page": "/legal/kvkk",
+      "regex": "^/legal/kvkk(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/legal/kvkk(?:/)?$"
+    },
+    {
+      "page": "/legal/mesafeli-satis",
+      "regex": "^/legal/mesafeli\\-satis(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/legal/mesafeli\\-satis(?:/)?$"
+    },
+    {
+      "page": "/legal/teslimat-iade",
+      "regex": "^/legal/teslimat\\-iade(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/legal/teslimat\\-iade(?:/)?$"
+    },
+    {
       "page": "/login",
       "regex": "^/login(?:/)?$",
       "routeKeys": {},

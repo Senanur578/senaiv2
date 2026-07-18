@@ -9,14 +9,14 @@ const geist = Geist({ subsets: ['latin'], variable: '--font-geist-sans' })
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
 
 export const metadata: Metadata = {
-  title: 'Posemod — AI Ürün Fotoğrafçılığı',
+  title: 'Posemod — Ürün Fotoğrafçılığı',
   description:
-    'Trendyol satıcıları için yapay zekâ ürün görseli stüdyosu. Tek fotoğraftan profesyonel manken, model ve 8 kareli hazır set üretin.',
+    'E-ticaret satıcıları için profesyonel ürün görseli stüdyosu. Tek fotoğraftan manken, model ve satışa hazır 8 kareli ürün seti üretin.',
   metadataBase: new URL('https://posemod.com'),
   openGraph: {
-    title: 'Posemod — AI Ürün Fotoğrafçılığı',
+    title: 'Posemod — Ürün Fotoğrafçılığı',
     description:
-      'Tek ürün fotoğrafından profesyonel Trendyol çekimleri. Manken, model ve 8 kareli set — dakikalar içinde.',
+      'Tek ürün fotoğrafından profesyonel çekimler. Manken, model ve satışa hazır set — dakikalar içinde. Tüm pazaryerlerine uygun.',
     type: 'website',
     locale: 'tr_TR',
     siteName: 'Posemod',

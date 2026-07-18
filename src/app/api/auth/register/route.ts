@@ -19,15 +19,19 @@ function clientIp(request: NextRequest): string {
 
 export async function POST(request: NextRequest) {
   try {
-    const { name, email, password } = await request.json() as {
+    const { name, email, password, termsAccepted } = await request.json() as {
       name: string
       email: string
       password: string
+      termsAccepted?: boolean
     }
     const normEmail = (email || '').trim().toLowerCase()
 
     if (!normEmail || !password) {
       return Response.json({ error: 'Email ve şifre zorunludur' }, { status: 400 })
+    }
+    if (!termsAccepted) {
+      return Response.json({ error: 'Kullanım Koşulları ve KVKK Aydınlatma Metni’ni onaylamalısınız' }, { status: 400 })
     }
     if (!EMAIL_RE.test(normEmail)) {
       return Response.json({ error: 'Geçerli bir e-posta adresi girin' }, { status: 400 })
@@ -67,7 +71,7 @@ export async function POST(request: NextRequest) {
     const user = await (async () => {
       try {
         return await prisma.user.create({
-          data: { name, email: normEmail, passwordHash, credits: 0, lastLoginIp: ip } as any,
+          data: { name, email: normEmail, passwordHash, credits: 0, lastLoginIp: ip, termsAcceptedAt: new Date() } as any,
         })
       } catch (error) {
         if (isDatabaseUnavailable(error)) {

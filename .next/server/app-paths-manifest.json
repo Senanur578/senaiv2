@@ -26,5 +26,10 @@
   "/api/mannequins/route": "app/api/mannequins/route.js",
   "/api/test-imagen/route": "app/api/test-imagen/route.js",
   "/favicon.ico/route": "app/favicon.ico/route.js",
+  "/legal/gizlilik/page": "app/legal/gizlilik/page.js",
+  "/legal/kullanim-kosullari/page": "app/legal/kullanim-kosullari/page.js",
+  "/legal/kvkk/page": "app/legal/kvkk/page.js",
+  "/legal/mesafeli-satis/page": "app/legal/mesafeli-satis/page.js",
+  "/legal/teslimat-iade/page": "app/legal/teslimat-iade/page.js",
   "/page": "app/page.js"
 }

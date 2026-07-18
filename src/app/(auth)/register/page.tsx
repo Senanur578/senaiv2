@@ -8,6 +8,7 @@ import { useLanguage } from '@/context/LanguageContext'
 import { AuthShell } from '@/components/layout/AuthShell'
 import { Input, Label } from '@/components/ui/Field'
 import { Button } from '@/components/ui/Button'
+import { Checkbox } from '@/components/ui/Toggle'
 
 export default function RegisterPage() {
   const { register } = useAuth()
@@ -15,15 +16,17 @@ export default function RegisterPage() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [terms, setTerms] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!terms) { setError('Devam etmek için Kullanım Koşulları ve KVKK Aydınlatma Metni’ni onaylayın'); return }
     setError('')
     setLoading(true)
     try {
-      await register(name, email, password)
+      await register(name, email, password, terms)
     } catch (err) {
       setError(err instanceof Error ? err.message : t.auth.registerFailed)
     } finally {
@@ -72,7 +75,17 @@ export default function RegisterPage() {
             required
           />
         </div>
-        <Button type="submit" loading={loading} className="w-full" size="lg">
+        <div className="flex items-start gap-2.5 pt-1">
+          <Checkbox checked={terms} onChange={setTerms} className="mt-0.5" />
+          <label className="text-xs text-ink-muted leading-relaxed cursor-pointer" onClick={() => setTerms(!terms)}>
+            <Link href="/legal/kullanim-kosullari" target="_blank" className="text-brand-hi hover:text-brand transition" onClick={(e) => e.stopPropagation()}>Kullanım Koşulları</Link>
+            {' '}ve{' '}
+            <Link href="/legal/kvkk" target="_blank" className="text-brand-hi hover:text-brand transition" onClick={(e) => e.stopPropagation()}>KVKK Aydınlatma Metni</Link>
+            &apos;ni okudum, kabul ediyorum.
+          </label>
+        </div>
+
+        <Button type="submit" loading={loading} disabled={!terms} className="w-full" size="lg">
           {loading ? t.auth.registering : t.auth.register}
         </Button>
       </form>

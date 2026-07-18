@@ -26,5 +26,10 @@
   "/api/mannequins/route": "/api/mannequins",
   "/api/test-imagen/route": "/api/test-imagen",
   "/favicon.ico/route": "/favicon.ico",
+  "/legal/gizlilik/page": "/legal/gizlilik",
+  "/legal/kullanim-kosullari/page": "/legal/kullanim-kosullari",
+  "/legal/kvkk/page": "/legal/kvkk",
+  "/legal/mesafeli-satis/page": "/legal/mesafeli-satis",
+  "/legal/teslimat-iade/page": "/legal/teslimat-iade",
   "/page": "/"
 }

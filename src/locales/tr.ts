@@ -59,7 +59,7 @@ export const tr = {
   },
   studio: {
     title: 'Görsel Üretici',
-    subtitle: 'Yapay zeka ile profesyonel ürün görselleri üretin',
+    subtitle: 'Profesyonel ürün görsellerinizi dakikalar içinde üretin',
     modules: {
       quickSet: {
         label: 'Hızlı Görsel Üretim',
@@ -81,7 +81,7 @@ export const tr = {
       },
       ecommerce: {
         label: 'E-Ticaret Çekimi',
-        desc: 'Trendyol standartlarına uygun profesyonel ürün görselleri üretin.',
+        desc: 'Pazaryeri standartlarına uygun profesyonel ürün görselleri üretin (Trendyol uyumlu).',
         cost: '1 kredi / set',
         badge: null,
       },
@@ -176,7 +176,7 @@ export const tr = {
     },
     ecommerce: {
       title: 'E-Ticaret Çekimi',
-      subtitle: 'Trendyol standartlarına uygun profesyonel ürün görselleri',
+      subtitle: 'Pazaryeri standartlarına uygun profesyonel ürün görselleri',
       referenceImages: 'Referans Görseller',
       maxImages: 'Max 3 görsel',
       productName: 'Ürün Adı',

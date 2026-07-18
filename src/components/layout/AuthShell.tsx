@@ -18,8 +18,8 @@ export function AuthShell({
   const { language } = useLanguage()
   const bullets =
     language === 'tr'
-      ? ['Trendyol’a hazır 8 kareli set', 'Ürün rengi ve deseni korunur', 'Manken, model ve stüdyo çekimleri']
-      : ['Trendyol-ready 8-frame set', 'Product color & pattern preserved', 'Mannequin, model and studio shots']
+      ? ['Satışa hazır 8 kareli ürün seti', 'Ürün rengi ve deseni korunur', 'Manken, model ve stüdyo çekimleri']
+      : ['Ready-to-sell 8-frame product set', 'Product color & pattern preserved', 'Mannequin, model and studio shots']
 
   return (
     <div className="min-h-screen grid lg:grid-cols-2 bg-canvas">
@@ -53,7 +53,7 @@ export function AuthShell({
             ))}
           </div>
           <h2 className="text-2xl font-bold tracking-tight text-ink">
-            {language === 'tr' ? 'Ürün fotoğrafçılığını yapay zekâya bırakın.' : 'Hand product photography to AI.'}
+            {language === 'tr' ? 'Ürün fotoğrafçılığını dakikalar içinde çözün.' : 'Solve product photography in minutes.'}
           </h2>
           <ul className="mt-6 space-y-3">
             {bullets.map((b) => (

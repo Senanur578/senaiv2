@@ -155,6 +155,51 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../src/app/legal/gizlilik/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/legal/gizlilik">> = Specific
+  const handler = {} as typeof import("../../src/app/legal/gizlilik/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../src/app/legal/kullanim-kosullari/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/legal/kullanim-kosullari">> = Specific
+  const handler = {} as typeof import("../../src/app/legal/kullanim-kosullari/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../src/app/legal/kvkk/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/legal/kvkk">> = Specific
+  const handler = {} as typeof import("../../src/app/legal/kvkk/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../src/app/legal/mesafeli-satis/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/legal/mesafeli-satis">> = Specific
+  const handler = {} as typeof import("../../src/app/legal/mesafeli-satis/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../src/app/legal/teslimat-iade/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/legal/teslimat-iade">> = Specific
+  const handler = {} as typeof import("../../src/app/legal/teslimat-iade/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../src/app/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/">> = Specific

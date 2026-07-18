@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import {
   Sparkles,
   ShoppingBag,
@@ -13,6 +14,7 @@ import {
   Zap,
   Star,
   ChevronDown,
+  Shirt,
 } from 'lucide-react'
 import { useLanguage } from '@/context/LanguageContext'
 import { Navbar } from '@/components/layout/Navbar'
@@ -22,7 +24,7 @@ import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { cn } from '@/lib/cn'
 
-// Public karşılama/tanıtım anasayfası — Trendyol satıcılarına yönelik.
+// Public karşılama/tanıtım anasayfası — tüm e-ticaret satıcılarına yönelik.
 const CONTENT = {
   tr: {
     navLinks: [
@@ -33,36 +35,36 @@ const CONTENT = {
     ],
     navLabels: { login: 'Giriş Yap', signup: 'Ücretsiz Başla', dashboard: 'Panele Git' },
     hero: {
-      badge: 'Nano Banana Pro • Yapay Zekâ Görsel Üretimi',
+      badge: 'Stüdyo kalitesinde ürün çekimi • Saniyeler içinde',
       title: 'Ürün fotoğrafçılığını',
-      titleAccent: 'yapay zekâya bırakın',
+      titleAccent: 'dakikalar içinde çözün',
       subtitle:
-        'Tek bir ürün fotoğrafı yükleyin; profesyonel manken, model ve stüdyo çekimlerini saniyeler içinde üretin. Trendyol’a hazır 8 kareli set tek tıkla ZIP olarak inisin.',
+        'Tek bir ürün fotoğrafı yükleyin; profesyonel manken, model ve stüdyo çekimlerini saniyeler içinde üretin. Trendyol, Hepsiburada, Amazon, Etsy, Shopify veya kendi siteniz için satışa hazır görseller — tek tıkla indirin.',
       ctaPrimary: 'Ücretsiz Dene',
       ctaSecondary: 'Nasıl çalışır?',
       trust: 'Kredi kartı gerekmez • Kayıt olun, ilk üretiminizi hemen yapın',
     },
     frames: ['Ana', 'Arka', 'Yan', 'Kumaş', 'Yaka', 'Model', 'Model arka', 'Ghost'],
-    strip: ['1200×1800 Trendyol oranı', '8 kareli hazır set', 'Ürün rengi & deseni korunur', 'ZIP olarak indir'],
+    strip: ['1200×1800 pazaryeri oranı', '8 kareli hazır set', 'Ürün rengi & deseni korunur', 'ZIP olarak indir'],
     featuresTitle: 'Bir stüdyo kadar güçlü',
-    featuresSubtitle: 'Ürününüzü yükleyin, gerisini yapay zekâ halletsin.',
+    featuresSubtitle: 'Ürününüzü yükleyin, gerisini Posemod halletsin.',
     features: [
-      { icon: ShoppingBag, title: 'Trendyol 8 Kareli Set', desc: 'Ana, arka, yan, kumaş & yaka detayı, modelli ön/arka ve ghost mankeni tek akışta üretin. Sıralı isimlerle ZIP indirin.' },
-      { icon: Sparkles, title: 'Hızlı Set', desc: 'Tek ürün görselinden temiz stüdyo arka planlı, pazar yerine hazır profesyonel çekim.' },
+      { icon: ShoppingBag, title: 'Trendyol 8 Kareli Set', desc: 'Ana, arka, yan, kumaş & yaka detayı, modelli ön/arka ve ghost mankeni tek akışta üretin. Trendyol ve diğer pazaryerlerine sıralı isimlerle ZIP indirin.' },
+      { icon: Sparkles, title: 'Hızlı Set', desc: 'Tek ürün görselinden temiz stüdyo arka planlı, satışa hazır profesyonel çekim.' },
       { icon: Layers, title: 'Çoklu Referans', desc: 'Ürün + model/poz + stil/sahne referanslarını ayrı besleyin. Ürün birebir korunur, poz ve ortam sizin belirlediğiniz gibi.' },
       { icon: Users, title: 'Manken & Model', desc: 'Ürününüzü gerçekçi bir modelin üzerinde, doğal pozlarla gösterin.' },
-      { icon: Trash2, title: 'Arka Plan Kaldırma', desc: 'Tek tıkla temiz, beyaz veya şeffaf arka plan. Pazar yeri kurallarına uygun.' },
-      { icon: Wand2, title: 'Otomatik Prompt', desc: 'Ürün adı + stil seçin, sistem prompt’u sizin için yazsın. Gelişmiş modda düzenleyin.' },
+      { icon: Trash2, title: 'Arka Plan Kaldırma', desc: 'Tek tıkla temiz, beyaz veya şeffaf arka plan. Pazaryeri kurallarına uygun.' },
+      { icon: Wand2, title: 'Akıllı Otomatik Prompt', desc: 'Ürün adı ve stili seçin; yapay zekâ destekli motor üretim yönergesini sizin için yazsın. Gelişmiş modda düzenleyin.' },
     ],
     howTitle: 'Üç adımda hazır',
     steps: [
       { title: 'Ürünü yükle', desc: 'Ürün fotoğrafınızı sürükleyin; isterseniz model ve sahne referansı ekleyin.' },
       { title: 'Stil & kare seç', desc: 'Stili seçin, 8 kareden istediklerinizi işaretleyin. Kredi maliyeti anında görünür.' },
-      { title: 'Paketi indir', desc: 'Kareler tek tek üretilir, beğenmediğinizi yeniden üretin, Trendyol paketini ZIP indirin.' },
+      { title: 'Paketi indir', desc: 'Kareler tek tek üretilir, beğenmediğinizi yeniden üretin, satışa hazır paketi ZIP indirin.' },
     ],
     qualityTitle: 'Kalite ödün vermez',
     quality: [
-      { stat: '1200×1800', label: 'Trendyol dikey oranı, keskin 4:4:4 kalite' },
+      { stat: '1200×1800', label: 'Pazaryeri dikey oranı, keskin 4:4:4 kalite' },
       { stat: '8 kare', label: 'Tam ürün seti, sıralı dosya adlarıyla' },
       { stat: '%100', label: 'Ürün rengi, deseni ve kumaşı korunur' },
     ],
@@ -78,15 +80,15 @@ const CONTENT = {
     popular: 'Popüler',
     faqTitle: 'Sık sorulan sorular',
     faq: [
-      { q: 'Ürünümün rengi veya deseni değişir mi?', a: 'Hayır. PRODUCT_LOCK sistemi ürünün rengini, desenini ve kumaşını birebir korur; sadece poz, model ve ortam değişir.' },
-      { q: 'Görseller Trendyol’a uygun mu?', a: 'Evet. Çıktılar 1200×1800 dikey oranda, keskin 4:4:4 kalitede ve pazar yeri kurallarına uygun temiz arka planlarla üretilir.' },
+      { q: 'Ürünümün rengi veya deseni değişir mi?', a: 'Hayır. Ürün kilidi sistemi, ürünün rengini, desenini ve kumaşını birebir korur; sadece poz, model ve ortam değişir.' },
+      { q: 'Hangi pazaryerleri için uygun?', a: 'Çıktılar 1200×1800 dikey oranda, keskin 4:4:4 kalitede ve temiz arka planlarla üretilir; Trendyol, Hepsiburada, Amazon, Etsy, Shopify ve kendi siteniz dâhil tüm kanallar için uygundur.' },
       { q: 'Kredi sistemi nasıl işliyor?', a: 'Her üretim türünün kredi maliyeti üretimden önce net gösterilir. 8 kareli set için yalnızca seçtiğiniz kare kadar ödersiniz.' },
       { q: 'Kendi model/poz referansımı kullanabilir miyim?', a: 'Evet. Ürünün yanına ayrı bir model/poz ve stil/sahne referansı yükleyebilirsiniz; sistem bunları rollere göre uygular.' },
     ],
-    finalTitle: 'İlk Trendyol setinizi bugün oluşturun',
-    finalSubtitle: 'Kayıt olun, dakikalar içinde profesyonel ürün çekimlerinizi indirin.',
+    finalTitle: 'İlk ürün setinizi bugün oluşturun',
+    finalSubtitle: 'Kayıt olun, dakikalar içinde satışa hazır ürün çekimlerinizi indirin.',
     finalCta: 'Ücretsiz Hesap Oluştur',
-    footer: 'Trendyol satıcıları için yapay zekâ ürün görseli üretim platformu.',
+    footerTagline: 'E-ticaret satıcıları için profesyonel ürün görseli üretim platformu.',
   },
   en: {
     navLinks: [
@@ -97,36 +99,36 @@ const CONTENT = {
     ],
     navLabels: { login: 'Log In', signup: 'Get Started', dashboard: 'Go to Dashboard' },
     hero: {
-      badge: 'Nano Banana Pro • AI Image Generation',
-      title: 'Hand product photography',
-      titleAccent: 'to AI',
+      badge: 'Studio-quality product shots • In seconds',
+      title: 'Solve product photography',
+      titleAccent: 'in minutes',
       subtitle:
-        'Upload one product photo and generate professional mannequin, model and studio shots in seconds. Download a ready-to-list 8-frame Trendyol set as a ZIP in one click.',
+        'Upload one product photo and generate professional mannequin, model and studio shots in seconds. Ready-to-list images for Trendyol, Amazon, Etsy, Shopify or your own store — download in one click.',
       ctaPrimary: 'Try for Free',
       ctaSecondary: 'How it works',
       trust: 'No credit card required • Sign up and generate right away',
     },
     frames: ['Main', 'Back', 'Side', 'Fabric', 'Collar', 'Model', 'Model back', 'Ghost'],
-    strip: ['1200×1800 Trendyol ratio', '8-frame ready set', 'Product color & pattern preserved', 'Download as ZIP'],
+    strip: ['1200×1800 marketplace ratio', '8-frame ready set', 'Product color & pattern preserved', 'Download as ZIP'],
     featuresTitle: 'As powerful as a studio',
-    featuresSubtitle: 'Upload your product, let AI do the rest.',
+    featuresSubtitle: 'Upload your product, let Posemod do the rest.',
     features: [
-      { icon: ShoppingBag, title: 'Trendyol 8-Frame Set', desc: 'Main, back, side, fabric & collar detail, model front/back and ghost mannequin in one flow. Download as ZIP with ordered names.' },
-      { icon: Sparkles, title: 'Quick Set', desc: 'From a single product image to a clean studio-background, marketplace-ready shot.' },
+      { icon: ShoppingBag, title: 'Trendyol 8-Frame Set', desc: 'Main, back, side, fabric & collar detail, model front/back and ghost mannequin in one flow. Download as ZIP for Trendyol and other marketplaces.' },
+      { icon: Sparkles, title: 'Quick Set', desc: 'From a single product image to a clean studio-background, ready-to-sell shot.' },
       { icon: Layers, title: 'Multi Reference', desc: 'Feed product + model/pose + style/scene references separately. The product stays identical while pose and setting follow your refs.' },
       { icon: Users, title: 'Mannequin & Model', desc: 'Show your product on a realistic model with natural poses.' },
       { icon: Trash2, title: 'Background Removal', desc: 'One-click clean, white or transparent background. Marketplace compliant.' },
-      { icon: Wand2, title: 'Auto Prompt', desc: 'Pick product name + style and let the system write the prompt. Edit it in advanced mode.' },
+      { icon: Wand2, title: 'Smart Auto Prompt', desc: 'Pick product name and style; the AI-assisted engine writes the prompt for you. Edit it in advanced mode.' },
     ],
     howTitle: 'Ready in three steps',
     steps: [
       { title: 'Upload product', desc: 'Drag your product photo; optionally add model and scene references.' },
       { title: 'Pick style & frames', desc: 'Choose a style, select which of the 8 frames you want. Credit cost shows instantly.' },
-      { title: 'Download package', desc: 'Frames render one by one, regenerate any you dislike, download the Trendyol ZIP.' },
+      { title: 'Download package', desc: 'Frames render one by one, regenerate any you dislike, download the ready-to-sell ZIP.' },
     ],
     qualityTitle: 'No compromise on quality',
     quality: [
-      { stat: '1200×1800', label: 'Trendyol portrait ratio, sharp 4:4:4 quality' },
+      { stat: '1200×1800', label: 'Marketplace portrait ratio, sharp 4:4:4 quality' },
       { stat: '8 frames', label: 'Full product set with ordered filenames' },
       { stat: '100%', label: 'Product color, pattern and fabric preserved' },
     ],
@@ -142,17 +144,25 @@ const CONTENT = {
     popular: 'Popular',
     faqTitle: 'Frequently asked questions',
     faq: [
-      { q: 'Will my product color or pattern change?', a: 'No. The PRODUCT_LOCK system preserves your product’s color, pattern and fabric exactly; only pose, model and setting change.' },
-      { q: 'Are the images Trendyol-ready?', a: 'Yes. Outputs are 1200×1800 portrait, sharp 4:4:4 quality with clean, marketplace-compliant backgrounds.' },
+      { q: 'Will my product color or pattern change?', a: 'No. The product-lock system preserves your product’s color, pattern and fabric exactly; only pose, model and setting change.' },
+      { q: 'Which marketplaces is it for?', a: 'Outputs are 1200×1800 portrait, sharp 4:4:4 quality with clean backgrounds — suitable for Trendyol, Amazon, Etsy, Shopify and your own store.' },
       { q: 'How does the credit system work?', a: 'Each generation type shows its credit cost before you generate. For the 8-frame set you only pay for the frames you select.' },
       { q: 'Can I use my own model/pose reference?', a: 'Yes. Alongside the product you can upload a separate model/pose and style/scene reference; the system applies them by role.' },
     ],
-    finalTitle: 'Create your first Trendyol set today',
-    finalSubtitle: 'Sign up and download professional product shots in minutes.',
+    finalTitle: 'Create your first product set today',
+    finalSubtitle: 'Sign up and download ready-to-sell product shots in minutes.',
     finalCta: 'Create Free Account',
-    footer: 'AI product image generation platform for Trendyol sellers.',
+    footerTagline: 'Professional product image generation platform for e-commerce sellers.',
   },
 } as const
+
+const LEGAL_LINKS = [
+  { href: '/legal/kvkk', label: 'KVKK Aydınlatma Metni' },
+  { href: '/legal/gizlilik', label: 'Gizlilik Politikası' },
+  { href: '/legal/kullanim-kosullari', label: 'Kullanım Koşulları' },
+  { href: '/legal/mesafeli-satis', label: 'Mesafeli Satış Sözleşmesi' },
+  { href: '/legal/teslimat-iade', label: 'Teslimat ve İade' },
+]
 
 export default function Home() {
   const { language } = useLanguage()
@@ -210,20 +220,7 @@ export default function Home() {
               </div>
               <div className="grid grid-cols-4 gap-2.5 sm:gap-3">
                 {c.frames.map((f, i) => (
-                  <div
-                    key={f}
-                    className="relative aspect-[2/3] rounded-lg overflow-hidden border border-line bg-gradient-to-br from-elevated to-overlay flex items-end p-2"
-                  >
-                    <div
-                      className="absolute inset-0 opacity-40"
-                      style={{
-                        background: `radial-gradient(120px 160px at 50% 35%, rgba(139,92,246,${0.18 + (i % 4) * 0.05}), transparent 70%)`,
-                      }}
-                    />
-                    <span className="relative text-[10px] sm:text-xs text-ink-muted font-medium">
-                      {String(i + 1).padStart(2, '0')} · {f}
-                    </span>
-                  </div>
+                  <FrameTile key={f} index={i} label={f} model={i === 5 || i === 6} />
                 ))}
               </div>
             </Card>
@@ -393,18 +390,75 @@ export default function Home() {
 
       {/* Footer */}
       <footer className="border-t border-line">
-        <div className="max-w-6xl mx-auto px-5 py-10 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <LogoMark size={22} />
-            <span className="text-sm text-ink-muted">Posemod</span>
+        <div className="max-w-6xl mx-auto px-5 py-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="lg:col-span-2">
+            <div className="flex items-center gap-2.5">
+              <LogoMark size={24} />
+              <span className="font-bold tracking-tight">Posemod</span>
+            </div>
+            <p className="mt-3 text-sm text-ink-faint max-w-xs leading-relaxed">{c.footerTagline}</p>
           </div>
-          <p className="text-xs text-ink-faint text-center max-w-sm">{c.footer}</p>
-          <div className="flex items-center gap-5 text-sm text-ink-muted">
-            <a href="/login" className="hover:text-ink transition">{c.navLabels.login}</a>
-            <a href="/register" className="hover:text-ink transition">{c.navLabels.signup}</a>
+
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-faint mb-3">
+              {language === 'tr' ? 'Ürün' : 'Product'}
+            </p>
+            <ul className="space-y-2 text-sm">
+              <li><a href="#features" className="text-ink-muted hover:text-ink transition">{language === 'tr' ? 'Özellikler' : 'Features'}</a></li>
+              <li><a href="#pricing" className="text-ink-muted hover:text-ink transition">{language === 'tr' ? 'Fiyatlar' : 'Pricing'}</a></li>
+              <li><Link href="/login" className="text-ink-muted hover:text-ink transition">{c.navLabels.login}</Link></li>
+              <li><Link href="/register" className="text-ink-muted hover:text-ink transition">{c.navLabels.signup}</Link></li>
+            </ul>
+          </div>
+
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-faint mb-3">
+              {language === 'tr' ? 'Yasal' : 'Legal'}
+            </p>
+            <ul className="space-y-2 text-sm">
+              {LEGAL_LINKS.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className="text-ink-muted hover:text-ink transition">{l.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-line">
+          <div className="max-w-6xl mx-auto px-5 py-5 text-xs text-ink-faint">
+            © {'2026'} Posemod. {language === 'tr' ? 'Tüm hakları saklıdır.' : 'All rights reserved.'}
           </div>
         </div>
       </footer>
+    </div>
+  )
+}
+
+// Hero mockup kare t’ı — dolgun stüdyo görünümü (boş kutu değil): gradyan + ürün ikonu + etiket.
+function FrameTile({ index, label, model }: { index: number; label: string; model?: boolean }) {
+  return (
+    <div className="relative aspect-[2/3] rounded-lg overflow-hidden border border-line bg-gradient-to-b from-elevated to-canvas">
+      {/* stüdyo zemin ışığı */}
+      <div
+        className="absolute inset-0"
+        style={{ background: `radial-gradient(140px 120px at 50% 22%, rgba(139,92,246,${0.16 + (index % 4) * 0.05}), transparent 72%)` }}
+      />
+      {/* zemin çizgisi */}
+      <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/40 to-transparent" />
+      {/* ürün silüeti */}
+      <div className="absolute inset-0 flex items-center justify-center">
+        {model ? (
+          <Users size={30} className="text-brand-hi/70" strokeWidth={1.4} />
+        ) : (
+          <Shirt size={30} className="text-ink-muted/70" strokeWidth={1.4} />
+        )}
+      </div>
+      {/* etiket */}
+      <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center gap-1">
+        <span className="text-[9px] sm:text-[10px] font-medium text-ink px-1.5 py-0.5 rounded bg-black/45 backdrop-blur-sm truncate">
+          {String(index + 1).padStart(2, '0')} · {label}
+        </span>
+      </div>
     </div>
   )
 }

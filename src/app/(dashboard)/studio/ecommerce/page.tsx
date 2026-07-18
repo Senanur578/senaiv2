@@ -223,8 +223,8 @@ export default function EcommercePage() {
       )}
 
       <div className="mb-4">
-        <h1 className="text-xl font-semibold text-ink tracking-tight">E-Ticaret Çekimi — Trendyol Seti</h1>
-        <p className="text-ink-muted text-sm mt-0.5">Tek üründen 8 kareli, Trendyol&apos;a hazır profesyonel ürün seti (ön, arka, yan, detaylar, model üzeri, ghost).</p>
+        <h1 className="text-xl font-semibold text-ink tracking-tight">E-Ticaret Çekimi — Pazaryeri Seti <span className="text-ink-faint font-normal">(Trendyol uyumlu)</span></h1>
+        <p className="text-ink-muted text-sm mt-0.5">Tek üründen 8 kareli, satışa hazır profesyonel ürün seti (ön, arka, yan, detaylar, model üzeri, ghost). Trendyol, Hepsiburada, Amazon ve diğer pazaryerlerine uygun.</p>
       </div>
 
       {error && (
@@ -334,7 +334,7 @@ export default function EcommercePage() {
                 ) : status === 'completed' ? (
                   <span className="text-xs text-ink-muted">{producedCount}/{orderedSelected.length} kare hazır</span>
                 ) : (
-                  <span className="text-xs text-ink-faint">Trendyol seti</span>
+                  <span className="text-xs text-ink-faint">Pazaryeri seti</span>
                 )}
               </div>
               <div className="flex items-center gap-1.5">
@@ -342,7 +342,7 @@ export default function EcommercePage() {
                   <button onClick={downloadPackage} disabled={exporting || producedCount === 0}
                     title="8 kareyi 01-ana.jpg…08-ghost.jpg sıralı zip olarak indir"
                     className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-ink-muted hover:text-ink transition-colors h-7 disabled:opacity-50">
-                    <Download size={11} /> {exporting ? '...' : 'Trendyol paketi indir'}
+                    <Download size={11} /> {exporting ? '...' : 'Pazaryeri paketini indir'}
                   </button>
                 )}
                 {status === 'completed' && (
@@ -356,7 +356,7 @@ export default function EcommercePage() {
                 <div className="flex flex-col items-center justify-center text-center py-16">
                   <div className="w-14 h-14 rounded-2xl bg-elevated border border-line flex items-center justify-center mb-4"><ImageIcon size={22} className="text-ink-faint" /></div>
                   <p className="text-sm text-ink-muted font-medium">Ürün görselini yükle, kareleri seç, seti üret</p>
-                  <p className="text-xs text-ink-faint mt-1.5 max-w-sm leading-relaxed">Her kare 1200×1800 (Trendyol 2:3), 4:4:4 yüksek kalite. Ürün birebir korunur.</p>
+                  <p className="text-xs text-ink-faint mt-1.5 max-w-sm leading-relaxed">Her kare 1200×1800 (pazaryeri 2:3 oranı), 4:4:4 yüksek kalite. Ürün birebir korunur.</p>
                 </div>
               )}
 

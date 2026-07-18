@@ -61,7 +61,7 @@ export const en: Translations = {
   },
   studio: {
     title: 'Image Generator',
-    subtitle: 'Generate professional product images with AI',
+    subtitle: 'Generate professional product images in minutes',
     modules: {
       quickSet: {
         label: 'Quick Image Generation',

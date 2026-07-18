@@ -25,6 +25,7 @@ model User {
   emailVerified  Boolean             @default(false)
   lastLoginAt    DateTime?
   lastLoginIp    String?
+  termsAcceptedAt DateTime?
   createdAt      DateTime            @default(now())
   updatedAt      DateTime  @updatedAt
   ActivityLog    ActivityLog[]
