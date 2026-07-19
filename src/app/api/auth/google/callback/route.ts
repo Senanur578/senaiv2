@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import jwt from 'jsonwebtoken'
 import { prisma } from '@/lib/prisma'
 import { signToken } from '@/lib/auth'
-import { googleEnabled, exchangeCode } from '@/lib/googleOauth'
+import { googleEnabled, exchangeCode, originFromRequest } from '@/lib/googleOauth'
 import { clientIp } from '@/lib/rate-limit'
 
 // GET (Google redirect) → kodu doğrula, hesabı eşleştir/oluştur, JWT üret, istemci köprü sayfasına yönlendir.
 export async function GET(request: NextRequest) {
-  const origin = new URL(request.url).origin
+  const origin = originFromRequest(request) // proxy arkasında doğru host (x-forwarded-*)
   const fail = (reason: string) => NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(reason)}`)
 
   try {

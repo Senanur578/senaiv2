@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import jwt from 'jsonwebtoken'
-import { googleEnabled, pkcePair, randomToken, buildAuthUrl, redirectUriFor } from '@/lib/googleOauth'
+import { googleEnabled, pkcePair, randomToken, buildAuthUrl, redirectUriFor, originFromRequest } from '@/lib/googleOauth'
 
 // GET → Google onay ekranına yönlendirir. state + PKCE verifier httpOnly cookie'de saklanır (10 dk).
 export async function GET(request: NextRequest) {
-  const origin = new URL(request.url).origin
+  const origin = originFromRequest(request) // proxy arkasında doğru host (x-forwarded-*)
   if (!googleEnabled()) {
     return NextResponse.redirect(`${origin}/login?error=google_unavailable`)
   }
