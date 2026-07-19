@@ -7,6 +7,7 @@ import { Settings as SettingsIcon, Save, CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input, Label } from '@/components/ui/Field'
+import { ConnectedAccounts } from '@/components/settings/ConnectedAccounts'
 
 export default function SettingsPage() {
   const { user, logout } = useAuth()
@@ -107,6 +108,8 @@ export default function SettingsPage() {
           </div>
         </form>
       </Card>
+
+      <ConnectedAccounts />
     </div>
   )
 }

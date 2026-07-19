@@ -10,7 +10,10 @@ model User {
   id             String              @id @default(cuid())
   email          String              @unique
   name           String?
-  passwordHash   String
+  // passwordHash opsiyonel: OTP/Google ile gelen kullanıcı şifresiz olabilir
+  passwordHash   String?
+  googleId       String?             @unique // Google ile giriş hesap eşleştirmesi
+
   credits        Float               @default(0)
   pendingCredits Float               @default(0)
   plan           String              @default("free")
@@ -303,6 +306,24 @@ model RateLimitWindow {
 
   @@id([key, windowStart])
   @@index([windowStart])
+}
+
+// E-posta OTP giriş kodu (tek kullanımlık). Düz kod ASLA saklanmaz — yalnız hash.
+model LoginCode {
+  id           String    @id @default(cuid())
+  // userId: kayıtlı kullanıcıysa; değilse doğrulamada oluşturulur
+  userId       String?
+  email        String
+  // codeHash = sha256(code + email + pepper) — düz kod saklanmaz
+  codeHash     String
+  expiresAt    DateTime
+  // consumedAt: tek kullanımlık — dolunca/iptal olunca set edilir
+  consumedAt   DateTime?
+  attemptCount Int       @default(0)
+  createdAt    DateTime  @default(now())
+
+  @@index([email, createdAt])
+  @@index([expiresAt])
 }
 
 // Madde 27 — favori ayar kombinasyonu (kullanıcıya bağlı, cihazlar arası). Sadece üretim ayarları; ödeme/kredi ile ilgisi yok.

@@ -16,6 +16,7 @@ interface AuthContextType {
   loading: boolean
   login: (email: string, password: string) => Promise<void>
   register: (name: string, email: string, password: string, termsAccepted: boolean) => Promise<void>
+  applySession: (token: string, user: AuthUser, redirect?: boolean) => void
   logout: () => void
   refreshCredits: () => Promise<void>
 }
@@ -68,6 +69,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.push('/dashboard')
   }, [router])
 
+  // OTP / diğer yöntemlerin mevcut oturum mekanizmasına (localStorage JWT) bağlanması için ortak giriş.
+  const applySession = useCallback((newToken: string, newUser: AuthUser, redirect = true) => {
+    localStorage.setItem('ps_token', newToken)
+    localStorage.setItem('ps_user', JSON.stringify(newUser))
+    setToken(newToken)
+    setUser(newUser)
+    if (redirect) router.push('/dashboard')
+  }, [router])
+
   const logout = useCallback(() => {
     localStorage.removeItem('ps_token')
     localStorage.removeItem('ps_user')
@@ -94,7 +104,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout, refreshCredits }}>
+    <AuthContext.Provider value={{ user, token, loading, login, register, applySession, logout, refreshCredits }}>
       {children}
     </AuthContext.Provider>
   )

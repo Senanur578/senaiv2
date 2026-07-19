@@ -31,6 +31,11 @@ export async function POST(request: NextRequest) {
       return Response.json({ error: 'Email veya şifre hatalı' }, { status: 401 })
     }
 
+    // Şifresiz hesap (OTP/Google ile açılmış) → şifreyle giriş yapılamaz; yönlendir.
+    if (!user.passwordHash) {
+      return Response.json({ error: 'Bu hesapta şifre tanımlı değil. E-posta kodu veya Google ile giriş yapın (Ayarlar’dan şifre belirleyebilirsiniz).', code: 'NO_PASSWORD' }, { status: 401 })
+    }
+
     const valid = await verifyPassword(password, user.passwordHash)
     if (!valid) {
       return Response.json({ error: 'Email veya şifre hatalı' }, { status: 401 })
