@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { generateMannequinPose } from '@/lib/nanoBanana'
 import { getStorage } from '@/lib/storage'
 import { refundCredits, confirmUsage } from '@/lib/credits'
+import { estimateVertexUsd, PRIMARY_IMAGE_MODEL } from '@/lib/costs'
 import { MANNEQUIN_SET_POSES } from '@/lib/prompts'
 
 const LOG_FILE = '/tmp/worker.log'
@@ -103,9 +104,11 @@ export async function processMannequinSet(job: any) {
     wlog(`${jobId} failed — all poses failed`)
     return
   }
+  // Tahmini Vertex maliyeti (USD) — kayıt alanı, üretim akışını etkilemez.
+  const costEstimate = estimateVertexUsd(PRIMARY_IMAGE_MODEL, job.data.quality, outputUrls.length)
   const generation = await prisma.generation.update({
     where: { jobId },
-    data: { status: 'completed', outputUrls, completedAt: new Date() },
+    data: { status: 'completed', outputUrls, completedAt: new Date(), costEstimate },
   })
   if (process.env.SKIP_CREDIT_CHECK !== 'true') {
     await confirmUsage(userId, creditCost, generation.id)

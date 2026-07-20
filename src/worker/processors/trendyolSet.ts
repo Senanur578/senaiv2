@@ -4,6 +4,7 @@ import { FRAME_PLANS, guessCategoryFromName, type Category, type FrameSlot } fro
 import { classifyCategoryVision } from '@/lib/classifyCategory'
 import { getStorage } from '@/lib/storage'
 import { refundCredits, confirmUsage } from '@/lib/credits'
+import { estimateVertexUsd, PRIMARY_IMAGE_MODEL } from '@/lib/costs'
 import sharp from 'sharp'
 import { isDatabaseUnavailable } from '@/lib/database'
 import { updateDevGeneration } from '@/lib/devStore'
@@ -211,15 +212,17 @@ export async function processTrendyolSet(job: any) {
     wlog(`${missing} kare eksik — orantılı iade yapıldı`)
   }
 
+  // Tahmini Vertex maliyeti (USD) — üretilen görsel sayısı × birim fiyat (kayıt alanı, akışı etkilemez).
+  const costEstimate = estimateVertexUsd(PRIMARY_IMAGE_MODEL, job.data.quality, outputUrls.length)
   const generation = await (async () => {
     try {
       return await prisma.generation.update({
         where: { jobId },
-        data: { status: 'completed', outputUrls, completedAt: new Date() },
+        data: { status: 'completed', outputUrls, completedAt: new Date(), costEstimate },
       })
     } catch (error) {
       if (isDatabaseUnavailable(error)) {
-        return updateDevGeneration(jobId, (current) => ({ ...current, status: 'completed', outputUrls, completedAt: new Date() }))
+        return updateDevGeneration(jobId, (current) => ({ ...current, status: 'completed', outputUrls, completedAt: new Date(), costEstimate }))
       }
       throw error
     }

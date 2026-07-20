@@ -98,6 +98,8 @@ model Generation {
   previewPath        String?
   finalPath          String?
   model              String?
+  // costEstimate: tahmini Vertex maliyeti (USD) — model+kalite+görsel sayısından (src/lib/costs.ts)
+  costEstimate       Float?
   createdAt          DateTime   @default(now())
   completedAt        DateTime?
   Download           Download[]

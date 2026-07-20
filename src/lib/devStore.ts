@@ -148,13 +148,14 @@ export async function updateDevUser(id: string, updater: (user: User) => User): 
   return next
 }
 
-export async function createDevGeneration(data: Omit<Generation, 'id' | 'createdAt' | 'completedAt'> & { id?: string; createdAt?: Date; completedAt?: Date | null }): Promise<Generation> {
+export async function createDevGeneration(data: Omit<Generation, 'id' | 'createdAt' | 'completedAt' | 'costEstimate'> & { id?: string; createdAt?: Date; completedAt?: Date | null; costEstimate?: number | null }): Promise<Generation> {
   const store = await readStore()
   const generation: Generation = {
     ...data,
     id: data.id ?? crypto.randomUUID(),
     createdAt: data.createdAt ?? now(),
     completedAt: data.completedAt ?? null,
+    costEstimate: data.costEstimate ?? null,
   }
 
   store.generations.push(generation)

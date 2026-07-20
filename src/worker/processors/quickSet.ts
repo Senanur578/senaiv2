@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { generateProductPose } from '@/lib/nanoBanana'
 import { getStorage } from '@/lib/storage'
 import { refundCredits, confirmUsage } from '@/lib/credits'
+import { estimateVertexUsd, PRIMARY_IMAGE_MODEL } from '@/lib/costs'
 import {
   HUMAN_REALISM_SUFFIX_TR,
   HUMAN_REALISM_SUFFIX_EN,
@@ -265,16 +266,18 @@ Avoid: ${finalNegative}`
     return
   }
   const outputUrls = [storagePath]
+  // Tahmini Vertex maliyeti (USD) — kayıt alanı, üretim akışını etkilemez.
+  const costEstimate = estimateVertexUsd(PRIMARY_IMAGE_MODEL, job.data.quality, outputUrls.length)
   const generation = await (async () => {
     try {
       return await prisma.generation.update({
         where: { jobId },
-        data: { status: 'completed', outputUrls, completedAt: new Date() },
+        data: { status: 'completed', outputUrls, completedAt: new Date(), costEstimate },
       })
     }
     catch (error) {
       if (isDatabaseUnavailable(error)) {
-        return updateDevGeneration(jobId, (current) => ({ ...current, status: 'completed', outputUrls, completedAt: new Date() }))
+        return updateDevGeneration(jobId, (current) => ({ ...current, status: 'completed', outputUrls, completedAt: new Date(), costEstimate }))
       }
       throw error
     }
