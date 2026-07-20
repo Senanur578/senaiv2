@@ -20,8 +20,8 @@ const STYLE_OPTIONS = [
   { id: 'studio', label: 'Stüdyo' },
 ] as const
 
-const TOTAL_FRAMES = 8
-const FULL_COST = 1.5
+const TOTAL_FRAMES = 6
+const FULL_COST = 1.2
 const creditFor = (n: number) => Math.max(0.05, Math.round((FULL_COST * n / TOTAL_FRAMES) * 100) / 100)
 const frameIdFromUrl = (u: string): string | null => {
   const m = u.match(/(\d\d-[a-z-]+)\.jpg/i)
@@ -225,7 +225,7 @@ export default function EcommercePage() {
 
       <div className="mb-4">
         <h1 className="text-xl font-semibold text-ink tracking-tight">E-Ticaret Çekimi — Pazaryeri Seti <span className="text-ink-faint font-normal">(Trendyol uyumlu)</span></h1>
-        <p className="text-ink-muted text-sm mt-0.5">Tek üründen 8 kareli, satışa hazır profesyonel ürün seti (ön, arka, yan, detaylar, model üzeri, ghost). Trendyol, Hepsiburada, Amazon ve diğer pazaryerlerine uygun.</p>
+        <p className="text-ink-muted text-sm mt-0.5">Tek üründen 6 kareli, satışa hazır profesyonel ürün seti (ön, arka, yan, detay, model üzeri, ghost). Trendyol, Hepsiburada, Amazon ve diğer pazaryerlerine uygun.</p>
       </div>
 
       {error && (
@@ -289,10 +289,10 @@ export default function EcommercePage() {
           {/* Kare seçimi */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-sm font-medium text-ink-muted">Kareler ({selected.length}/8)</label>
-              <button onClick={() => setSelected(selected.length === 8 ? [] : FRAMES.map((f) => f.id))}
+              <label className="text-sm font-medium text-ink-muted">Kareler ({selected.length}/{FRAMES.length})</label>
+              <button onClick={() => setSelected(selected.length === FRAMES.length ? [] : FRAMES.map((f) => f.id))}
                 className="text-[11px] text-brand-hi hover:text-brand transition">
-                {selected.length === 8 ? 'Hiçbiri' : 'Tümü'}
+                {selected.length === FRAMES.length ? 'Hiçbiri' : 'Tümü'}
               </button>
             </div>
             <div className="grid grid-cols-2 gap-1.5">
@@ -358,7 +358,7 @@ export default function EcommercePage() {
               <div className="flex items-center gap-1.5">
                 {(status === 'completed' || (status === 'processing' && producedCount > 0)) && (
                   <button onClick={downloadPackage} disabled={exporting || producedCount === 0}
-                    title="8 kareyi 01-ana.jpg…08-ghost.jpg sıralı zip olarak indir"
+                    title="6 kareyi 01-ana.jpg…06-ghost.jpg sıralı zip olarak indir"
                     className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-ink-muted hover:text-ink transition-colors h-7 disabled:opacity-50">
                     <Download size={11} /> {exporting ? '...' : 'Pazaryeri paketini indir'}
                   </button>

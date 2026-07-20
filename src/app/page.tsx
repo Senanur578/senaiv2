@@ -54,12 +54,12 @@ const CONTENT = {
       ctaSecondary: 'Nasıl çalışır?',
       trust: 'Kredi kartı gerekmez • Kayıt olun, ilk üretiminizi hemen yapın',
     },
-    frames: ['Ana', 'Arka', 'Yan', 'Kumaş', 'Yaka', 'Model', 'Model arka', 'Ghost'],
-    strip: ['1200×1800 pazaryeri oranı', '8 kareli hazır set', 'Ürün rengi & deseni korunur', 'ZIP olarak indir'],
+    frames: ['Ana', 'Arka', 'Yan', 'Kumaş', 'Model', 'Ghost'],
+    strip: ['1200×1800 pazaryeri oranı', '6 kareli hazır set', 'Ürün rengi & deseni korunur', 'ZIP olarak indir'],
     featuresTitle: 'Bir stüdyo kadar güçlü',
     featuresSubtitle: 'Ürününüzü yükleyin, gerisini Posemod halletsin.',
     features: [
-      { icon: ShoppingBag, title: 'Trendyol 8 Kareli Set', desc: 'Ana, arka, yan, kumaş & yaka detayı, modelli ön/arka ve ghost mankeni tek akışta üretin. Trendyol ve diğer pazaryerlerine sıralı isimlerle ZIP indirin.' },
+      { icon: ShoppingBag, title: 'Trendyol 6 Kareli Set', desc: 'Ana, arka, yan, kumaş detayı, modelli ön ve ghost mankeni tek akışta üretin. Trendyol ve diğer pazaryerlerine sıralı isimlerle ZIP indirin.' },
       { icon: Sparkles, title: 'Hızlı Set', desc: 'Tek ürün görselinden temiz stüdyo arka planlı, satışa hazır profesyonel çekim.' },
       { icon: Layers, title: 'Çoklu Referans', desc: 'Ürün + model/poz + stil/sahne referanslarını ayrı besleyin. Ürün birebir korunur, poz ve ortam sizin belirlediğiniz gibi.' },
       { icon: Users, title: 'Manken & Model', desc: 'Ürününüzü gerçekçi bir modelin üzerinde, doğal pozlarla gösterin.' },
@@ -69,13 +69,13 @@ const CONTENT = {
     howTitle: 'Üç adımda hazır',
     steps: [
       { title: 'Ürünü yükle', desc: 'Ürün fotoğrafınızı sürükleyin; isterseniz model ve sahne referansı ekleyin.' },
-      { title: 'Stil & kare seç', desc: 'Stili seçin, 8 kareden istediklerinizi işaretleyin. Kredi maliyeti anında görünür.' },
+      { title: 'Stil & kare seç', desc: 'Stili seçin, 6 kareden istediklerinizi işaretleyin. Kredi maliyeti anında görünür.' },
       { title: 'Paketi indir', desc: 'Kareler tek tek üretilir, beğenmediğinizi yeniden üretin, satışa hazır paketi ZIP indirin.' },
     ],
     qualityTitle: 'Kalite ödün vermez',
     quality: [
       { stat: '1200×1800', label: 'Pazaryeri dikey oranı, keskin 4:4:4 kalite' },
-      { stat: '8 kare', label: 'Tam ürün seti, sıralı dosya adlarıyla' },
+      { stat: '6 kare', label: 'Tam ürün seti, sıralı dosya adlarıyla' },
       { stat: '%100', label: 'Ürün rengi, deseni ve kumaşı korunur' },
     ],
     pricingTitle: 'Basit, kredi bazlı fiyatlandırma',
@@ -92,7 +92,7 @@ const CONTENT = {
     faq: [
       { q: 'Ürünümün rengi veya deseni değişir mi?', a: 'Hayır. Ürün kilidi sistemi, ürünün rengini, desenini ve kumaşını birebir korur; sadece poz, model ve ortam değişir.' },
       { q: 'Hangi pazaryerleri için uygun?', a: 'Çıktılar 1200×1800 dikey oranda, keskin 4:4:4 kalitede ve temiz arka planlarla üretilir; Trendyol, Hepsiburada, Amazon, Etsy, Shopify ve kendi siteniz dâhil tüm kanallar için uygundur.' },
-      { q: 'Kredi sistemi nasıl işliyor?', a: 'Her üretim türünün kredi maliyeti üretimden önce net gösterilir. 8 kareli set için yalnızca seçtiğiniz kare kadar ödersiniz.' },
+      { q: 'Kredi sistemi nasıl işliyor?', a: 'Her üretim türünün kredi maliyeti üretimden önce net gösterilir. 6 kareli set için yalnızca seçtiğiniz kare kadar ödersiniz.' },
       { q: 'Kendi model/poz referansımı kullanabilir miyim?', a: 'Evet. Ürünün yanına ayrı bir model/poz ve stil/sahne referansı yükleyebilirsiniz; sistem bunları rollere göre uygular.' },
     ],
     finalTitle: 'İlk ürün setinizi bugün oluşturun',
@@ -118,12 +118,12 @@ const CONTENT = {
       ctaSecondary: 'How it works',
       trust: 'No credit card required • Sign up and generate right away',
     },
-    frames: ['Main', 'Back', 'Side', 'Fabric', 'Collar', 'Model', 'Model back', 'Ghost'],
-    strip: ['1200×1800 marketplace ratio', '8-frame ready set', 'Product color & pattern preserved', 'Download as ZIP'],
+    frames: ['Main', 'Back', 'Side', 'Fabric', 'Model', 'Ghost'],
+    strip: ['1200×1800 marketplace ratio', '6-frame ready set', 'Product color & pattern preserved', 'Download as ZIP'],
     featuresTitle: 'As powerful as a studio',
     featuresSubtitle: 'Upload your product, let Posemod do the rest.',
     features: [
-      { icon: ShoppingBag, title: 'Trendyol 8-Frame Set', desc: 'Main, back, side, fabric & collar detail, model front/back and ghost mannequin in one flow. Download as ZIP for Trendyol and other marketplaces.' },
+      { icon: ShoppingBag, title: 'Trendyol 6-Frame Set', desc: 'Main, back, side, fabric detail, model front and ghost mannequin in one flow. Download as ZIP for Trendyol and other marketplaces.' },
       { icon: Sparkles, title: 'Quick Set', desc: 'From a single product image to a clean studio-background, ready-to-sell shot.' },
       { icon: Layers, title: 'Multi Reference', desc: 'Feed product + model/pose + style/scene references separately. The product stays identical while pose and setting follow your refs.' },
       { icon: Users, title: 'Mannequin & Model', desc: 'Show your product on a realistic model with natural poses.' },
@@ -133,13 +133,13 @@ const CONTENT = {
     howTitle: 'Ready in three steps',
     steps: [
       { title: 'Upload product', desc: 'Drag your product photo; optionally add model and scene references.' },
-      { title: 'Pick style & frames', desc: 'Choose a style, select which of the 8 frames you want. Credit cost shows instantly.' },
+      { title: 'Pick style & frames', desc: 'Choose a style, select which of the 6 frames you want. Credit cost shows instantly.' },
       { title: 'Download package', desc: 'Frames render one by one, regenerate any you dislike, download the ready-to-sell ZIP.' },
     ],
     qualityTitle: 'No compromise on quality',
     quality: [
       { stat: '1200×1800', label: 'Marketplace portrait ratio, sharp 4:4:4 quality' },
-      { stat: '8 frames', label: 'Full product set with ordered filenames' },
+      { stat: '6 frames', label: 'Full product set with ordered filenames' },
       { stat: '100%', label: 'Product color, pattern and fabric preserved' },
     ],
     pricingTitle: 'Simple, credit-based pricing',
@@ -156,7 +156,7 @@ const CONTENT = {
     faq: [
       { q: 'Will my product color or pattern change?', a: 'No. The product-lock system preserves your product’s color, pattern and fabric exactly; only pose, model and setting change.' },
       { q: 'Which marketplaces is it for?', a: 'Outputs are 1200×1800 portrait, sharp 4:4:4 quality with clean backgrounds — suitable for Trendyol, Amazon, Etsy, Shopify and your own store.' },
-      { q: 'How does the credit system work?', a: 'Each generation type shows its credit cost before you generate. For the 8-frame set you only pay for the frames you select.' },
+      { q: 'How does the credit system work?', a: 'Each generation type shows its credit cost before you generate. For the 6-frame set you only pay for the frames you select.' },
       { q: 'Can I use my own model/pose reference?', a: 'Yes. Alongside the product you can upload a separate model/pose and style/scene reference; the system applies them by role.' },
     ],
     finalTitle: 'Create your first product set today',
@@ -240,7 +240,7 @@ export default function Home() {
           </div>
           <p className="mt-5 text-sm text-ink-faint">{c.hero.trust}</p>
 
-          {/* Hero görsel: 8 kareli set mockup */}
+          {/* Hero görsel: 6 kareli set mockup */}
           <div className="mt-14 relative animate-[rise_0.6s_ease_0.2s_both]">
             <Card className="p-4 sm:p-5 max-w-3xl mx-auto bg-surface/80 backdrop-blur">
               <div className="flex items-center gap-1.5 px-1 pb-3">
@@ -249,9 +249,9 @@ export default function Home() {
                 <span className="w-2.5 h-2.5 rounded-full bg-ok/60" />
                 <span className="ml-3 text-xs text-ink-faint">posemod.com/studio/ecommerce</span>
               </div>
-              <div className="grid grid-cols-4 gap-2.5 sm:gap-3">
+              <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
                 {c.frames.map((f, i) => (
-                  <FrameTile key={f} index={i} label={f} model={i === 5 || i === 6} />
+                  <FrameTile key={f} index={i} label={f} model={i === 4} />
                 ))}
               </div>
             </Card>

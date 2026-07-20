@@ -11,7 +11,7 @@ const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono'
 export const metadata: Metadata = {
   title: 'Posemod — Ürün Fotoğrafçılığı',
   description:
-    'E-ticaret satıcıları için profesyonel ürün görseli stüdyosu. Tek fotoğraftan manken, model ve satışa hazır 8 kareli ürün seti üretin.',
+    'E-ticaret satıcıları için profesyonel ürün görseli stüdyosu. Tek fotoğraftan manken, model ve satışa hazır 6 kareli ürün seti üretin.',
   metadataBase: new URL('https://posemod.com'),
   openGraph: {
     title: 'Posemod — Ürün Fotoğrafçılığı',

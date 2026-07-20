@@ -309,10 +309,10 @@ export async function POST(request: NextRequest) {
         ? (CREDIT_COSTS.quick_set_2k ?? 0.3)
         : (CREDIT_COSTS.quick_set ?? 0.1)
     } else if (type === 'trendyol_set') {
-      // Set kredisi seçilen kare sayısına oranlı (8 kare = 1.5). Tek-kare yeniden üretim ≈ 0.19.
-      const totalFrames = 8
+      // Set kredisi seçilen kare sayısına oranlı (6 kare = 1.2). Tek-kare yeniden üretim ≈ 0.2.
+      const totalFrames = 6
       const frameCount = Array.isArray(selectedFrames) && selectedFrames.length ? Math.min(selectedFrames.length, totalFrames) : totalFrames
-      const full = CREDIT_COSTS.trendyol_set ?? 1.5
+      const full = CREDIT_COSTS.trendyol_set ?? 1.2
       creditCost = Math.max(0.05, Math.round((full * frameCount / totalFrames) * 100) / 100)
     } else {
       creditCost = CREDIT_COSTS[type] ?? 1.0

@@ -45,7 +45,7 @@ const GROUNDING = 'LIGHTING AND SHADOW: Light direction, colour temperature and 
   + 'Cast a soft, physically plausible contact shadow where the product meets the surface. '
   + 'The product must NOT look pasted, cut out, or floating.'
 
-// SET CONSISTENCY — set içi tutarlılık kilidi. 8 kare TEK stüdyo çekiminden çıkmış gibi görünmeli:
+// SET CONSISTENCY — set içi tutarlılık kilidi. 6 kare TEK stüdyo çekiminden çıkmış gibi görünmeli:
 // aynı beyaz zemin, aynı ışık sıcaklığı, aynı beyaz dengesi, aynı renk tonu. Sistem bloğudur —
 // kullanıcının Gelişmiş mod metniyle çakışırsa BU öncelikli (fullPrompt'ta en sona eklenir + "OVERRIDES" ifadesi).
 // Beyaz-zemin kareler (PRODUCT_ONLY / GHOST) için tam blok. Lifestyle stilinde zemin serbest bırakılır.
@@ -100,9 +100,10 @@ async function renderFix5(buf: Buffer, w: number, h: number, jpegQuality: number
 
 export async function processTrendyolSet(job: any) {
   const { jobId, userId, productName, creditCost, referenceImagesBase64 = [] } = job.data
-  // Madde 4 — kullanıcı model referansı (opsiyonel). Verilirse K6 modelin görünümünü/pozunu
-  // BUNDAN alır (ürün yine kilitli). Kayıtlı koleksiyon modeli mantığıyla çelişmez: set akışında
-  // kayıtlı model yok, referans verildiğinde kazanır. K6→K7 aynı-model aktarımı ayrı değişkendir.
+  // Madde 4 — kullanıcı model referansı (opsiyonel). Verilirse model karesi (model:true) görünümünü/
+  // pozunu BUNDAN alır (ürün yine kilitli). Kayıtlı koleksiyon modeli mantığıyla çelişmez: set akışında
+  // kayıtlı model yok, referans verildiğinde kazanır. Model karesi çıktısı, plan içinde sonraki bir
+  // model karesi (modelRef) olursa aynı modeli korumak için ona aktarılır — 6'lı planlarda tek model karesi var.
   const userModelRefBase64: string | undefined = job.data.modelRefBase64 || undefined
   const language = job.data.language ?? 'tr'
   // Stil (madde 2) + gelişmiş mod ekstra talimat + rol sahne referansı (madde 4).
@@ -187,7 +188,7 @@ export async function processTrendyolSet(job: any) {
       produced++
       // Kare kare ilerleme: her başarılı kareden sonra outputUrls'i güncelle (status poll canlı gösterir).
       await markGeneration(jobId, { status: 'processing', outputUrls: [...outputUrls] }).catch(() => { })
-      // K6 (model ön) çıktısını K7 için sakla (aynı model).
+      // Model karesi çıktısını sonraki model karesi (modelRef) için sakla (aynı model).
       if (frame.model) modelRefBase64 = rendered.toString('base64')
       wlog(`  ${frame.id} (${frame.label}) tamam — ${Math.round(rendered.length / 1024)} KB`)
     } catch (err) {

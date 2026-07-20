@@ -11,7 +11,7 @@ export default function Page() {
       heading: 'Veri Sorumlusu',
       paragraphs: [
         '6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") uyarınca kişisel verileriniz, veri sorumlusu sıfatıyla Senanur Aydın (şahıs işletmesi) ("Posemod", "Şirket") tarafından aşağıda açıklanan kapsamda işlenmektedir.',
-        'Posemod; e-ticaret satıcıları için ürün görseli üretim platformudur. Kullanıcılar yükledikleri ürün fotoğraflarından, sistem aracılığıyla profesyonel ürün çekimleri (manken, model, stüdyo ve 8 kareli set gibi) üretir. Hizmetler kredili kullanım modeliyle sunulur; kullanıcı kredi paketi satın alır ve bu krediler üretim sırasında harcanır.',
+        'Posemod; e-ticaret satıcıları için ürün görseli üretim platformudur. Kullanıcılar yükledikleri ürün fotoğraflarından, sistem aracılığıyla profesyonel ürün çekimleri (manken, model, stüdyo ve 6 kareli set gibi) üretir. Hizmetler kredili kullanım modeliyle sunulur; kullanıcı kredi paketi satın alır ve bu krediler üretim sırasında harcanır.',
         'Veri sorumlusuna ait iletişim ve kimlik bilgileri aşağıdaki gibidir:',
         '• Unvan: Senanur Aydın (şahıs işletmesi)  • Adres: Ataköy 7-8-9-10. Kısım Mah. Çobançeşme E-5 Yan Yol Cad. A No: 22/1 İç Kapı No: 198 Bakırköy / İstanbul  • Vergi Dairesi / No: Bakırköy V.D. – 1151269909  • E-posta: info@posemod.com  • Telefon: +90 530 724 08 34',
       ],

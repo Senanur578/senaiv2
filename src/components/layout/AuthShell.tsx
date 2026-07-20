@@ -18,8 +18,8 @@ export function AuthShell({
   const { language } = useLanguage()
   const bullets =
     language === 'tr'
-      ? ['Satışa hazır 8 kareli ürün seti', 'Ürün rengi ve deseni korunur', 'Manken, model ve stüdyo çekimleri']
-      : ['Ready-to-sell 8-frame product set', 'Product color & pattern preserved', 'Mannequin, model and studio shots']
+      ? ['Satışa hazır 6 kareli ürün seti', 'Ürün rengi ve deseni korunur', 'Manken, model ve stüdyo çekimleri']
+      : ['Ready-to-sell 6-frame product set', 'Product color & pattern preserved', 'Mannequin, model and studio shots']
 
   return (
     <div className="min-h-screen grid lg:grid-cols-2 bg-canvas">

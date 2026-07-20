@@ -22,7 +22,7 @@ export const CREDIT_COSTS: Record<string, number> = {
   quick_set_revision_2k: 0.3,
   quick_set_revision_4k: 0.5,
   mannequin_set: 2.0,
-  trendyol_set: 1.5,
+  trendyol_set: 1.2,
   ecommerce: 1.0,
   quality_2k: 0.3,
   quality_4k: 0.7,

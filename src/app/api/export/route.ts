@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
       generationId?: string
       jobId?: string
       formats?: string[]
-      // raw:true → kareleri boyutlandırmadan, orijinal adıyla (01-ana.jpg…08-ghost.jpg) sıralı paketle (Trendyol seti).
+      // raw:true → kareleri boyutlandırmadan, orijinal adıyla (01-ana.jpg…06-ghost.jpg) sıralı paketle (Trendyol seti).
       raw?: boolean
     }
 
