@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server'
+import { timingSafeEqual } from 'crypto'
 import { requireAdmin } from '@/lib/auth/guards'
 import { prisma } from '@/lib/prisma'
 import { getErrorStatus, getPublicErrorMessage } from '@/lib/serverError'
@@ -7,13 +8,28 @@ import {
   VERTEX_IMAGE_USD, usdToTry, creditsToTry,
 } from '@/lib/costs'
 
+// Sunucu-sunucu erişim köprüsü: posemod-admin paneli bu endpoint'i ADMIN_API_TOKEN (Secret Manager)
+// ile çağırır. Token VEYA User.role=ADMIN — ikisi de geçerli (rol guard'ı kaldırılmadı).
+function hasValidApiToken(request: NextRequest): boolean {
+  const expected = process.env.ADMIN_API_TOKEN
+  if (!expected || expected.length < 16) return false // token yapılandırılmamışsa köprü kapalı
+  const got = request.headers.get('x-admin-api-token') ?? ''
+  const a = Buffer.from(got)
+  const b = Buffer.from(expected)
+  if (a.length !== b.length) return false
+  try { return timingSafeEqual(a, b) } catch { return false }
+}
+
 // Admin maliyet özeti (JSON): gün/hafta bazında üretim adedi + tahmini Vertex maliyeti + kredi geliri.
 // costEstimate alanı dolu olan kayıtlar onu kullanır; eski/boş kayıtlar için model+kalite+görsel
-// sayısından anlık tahmin yapılır (geriye dönük uyumlu). UI yok — ileride panel eklenebilir.
-// Kullanım: GET /api/admin/costs?bucket=day|week&since=YYYY-MM-DD  (admin-only)
+// sayısından anlık tahmin yapılır (geriye dönük uyumlu). posemod-admin "Maliyet" sekmesi bunu okur.
+// Kullanım: GET /api/admin/costs?bucket=day|week&since=YYYY-MM-DD  (admin rolü VEYA x-admin-api-token)
 export async function GET(request: NextRequest) {
   try {
-    await requireAdmin(request)
+    // Token yoksa admin rolü şart; token geçerliyse rol guard'ı atlanır (sunucu-sunucu).
+    if (!hasValidApiToken(request)) {
+      await requireAdmin(request)
+    }
     const url = new URL(request.url)
     const bucket = url.searchParams.get('bucket') === 'week' ? 'week' : 'day'
     const sinceParam = url.searchParams.get('since')
