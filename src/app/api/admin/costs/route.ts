@@ -89,9 +89,12 @@ export async function GET(request: NextRequest) {
       buckets,
     })
   } catch (error) {
-    return Response.json(
-      { error: getPublicErrorMessage(error, 'Maliyet özeti alınamadı') },
-      { status: getErrorStatus(error) },
-    )
+    // AppError (UnauthorizedError 401 / ForbiddenError 403) statusCode'unu koru; diğerleri getErrorStatus'a düşer.
+    const appStatus = (error as { statusCode?: number })?.statusCode
+    const status = appStatus ?? getErrorStatus(error)
+    const message = appStatus
+      ? (error as Error).message // yetki hatası mesajı (401/403) doğrudan
+      : getPublicErrorMessage(error, 'Maliyet özeti alınamadı')
+    return Response.json({ error: message }, { status })
   }
 }
