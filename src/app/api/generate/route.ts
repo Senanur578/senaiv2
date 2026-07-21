@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { getServerSession } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { CREDIT_COSTS, reserveCredits, getBalance } from '@/lib/credits'
+import { CREDIT_COSTS, reserveCredits, getBalance, refundCredits } from '@/lib/credits'
 import { generationQueue } from '@/lib/queue'
 import { isDatabaseUnavailable } from '@/lib/database'
 import { createDevGeneration, getDevMannequins } from '@/lib/devStore'
@@ -38,6 +38,12 @@ async function insufficientCreditsResponse(userId: string, required: number) {
 export async function POST(request: NextRequest) {
   const user = await getServerSession(request)
   if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
+
+  // Krediler kuyruğa bırakmadan ÖNCE rezerve ediliyor. Araya hata girerse (ör. Cloud
+  // Tasks reddi) rezervasyon pendingCredits'te asılı kalıyordu — kullanıcının kredisi
+  // sessizce yanıyordu. Devri teslim edilemeyen tutar aşağıdaki catch'te iade edilir.
+  let pendingRefund = 0
+  let refundRef = 'enqueue-failed'
 
   try {
     const rl = await generationLimiter(user.id)
@@ -137,9 +143,11 @@ export async function POST(request: NextRequest) {
       if (process.env.SKIP_CREDIT_CHECK !== 'true') {
         const reserved = await reserveCredits(user.id, creditCost)
         if (!reserved) return insufficientCreditsResponse(user.id, creditCost)
+        pendingRefund = creditCost
       }
 
       const jobId = crypto.randomUUID()
+      refundRef = jobId
 
       const generationData = {
         userId: user.id,
@@ -185,6 +193,7 @@ export async function POST(request: NextRequest) {
         creditCost,
         language,
       })
+      pendingRefund = 0 // iş kuyrukta: iade/onay artık worker'ın sorumluluğunda
 
       return Response.json({ jobId })
     }
@@ -212,9 +221,11 @@ export async function POST(request: NextRequest) {
       if (process.env.SKIP_CREDIT_CHECK !== 'true') {
         const reserved = await reserveCredits(user.id, creditCost)
         if (!reserved) return insufficientCreditsResponse(user.id, creditCost)
+        pendingRefund = creditCost
       }
 
       const jobId = crypto.randomUUID()
+      refundRef = jobId
 
       const generationData = {
         userId: user.id,
@@ -258,6 +269,7 @@ export async function POST(request: NextRequest) {
         aspectRatio: aspectRatio ?? null,
         language,
       })
+      pendingRefund = 0 // iş kuyrukta: iade/onay artık worker'ın sorumluluğunda
 
       return Response.json({ jobId })
     }
@@ -279,6 +291,7 @@ export async function POST(request: NextRequest) {
       if (process.env.SKIP_CREDIT_CHECK !== 'true') {
         const reserved = await reserveCredits(user.id, totalCost)
         if (!reserved) return insufficientCreditsResponse(user.id, totalCost)
+        pendingRefund = totalCost
       }
 
       const referenceImagesBase64: string[] = []
@@ -312,6 +325,7 @@ export async function POST(request: NextRequest) {
           aspectRatio: aspectRatio ?? null, language, styleType, background,
           shotType, temperature: temps[i % temps.length],
         })
+        pendingRefund = Math.max(0, Math.round((pendingRefund - single) * 100) / 100)
         jobIds.push(vJobId)
       }
       return Response.json({ jobIds, jobId: jobIds[0], variations: n })
@@ -343,9 +357,11 @@ export async function POST(request: NextRequest) {
       if (!reserved) {
         return insufficientCreditsResponse(user.id, creditCost)
       }
+      pendingRefund = creditCost
     }
 
     const jobId = crypto.randomUUID()
+    refundRef = jobId
 
     // Referans görselleri base64 olarak (mime öneki soyulmuş) payload'a koy.
     const referenceImagesBase64: string[] = []
@@ -407,6 +423,7 @@ export async function POST(request: NextRequest) {
       category,
       storageJobId,
     })
+    pendingRefund = 0 // iş kuyrukta: iade/onay artık worker'ın sorumluluğunda
 
     return Response.json({ jobId })
   } catch (error) {
@@ -417,7 +434,15 @@ export async function POST(request: NextRequest) {
       userId: user.id,
       code: err?.code ?? null,
       message: err?.message ?? String(error),
+      refunded: pendingRefund,
     }))
+    // Kuyruğa teslim edilemeyen rezervasyonu geri ver — aksi halde kredi
+    // pendingCredits'te asılı kalıyor (kullanıcı hiçbir şey almadan ödüyor).
+    if (pendingRefund > 0) {
+      await refundCredits(user.id, pendingRefund, refundRef).catch((e) =>
+        console.error('[api/generate] refund failed', String(e?.message ?? e))
+      )
+    }
     return Response.json(
       { error: getPublicErrorMessage(error, 'Görsel üretimi başlatılamadı') },
       { status: getErrorStatus(error) }

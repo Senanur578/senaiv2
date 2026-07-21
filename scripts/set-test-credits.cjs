@@ -27,14 +27,19 @@ async function main() {
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) })
   try {
     for (const email of targets) {
-      const user = await prisma.user.findUnique({ where: { email }, select: { id: true, credits: true } })
+      const user = await prisma.user.findUnique({
+        where: { email },
+        select: { id: true, credits: true, pendingCredits: true },
+      })
       if (!user) { console.log(`- ${email}: kullanıcı bulunamadı, atlandı`); continue }
+      // pendingCredits de sıfırlanır: başarısız kuyruk teslimlerinden asılı kalan
+      // rezervasyonlar burada temizlenir (bkz. api/generate iade düzeltmesi).
       const updated = await prisma.user.update({
         where: { id: user.id },
-        data: { credits: amount },
-        select: { credits: true },
+        data: { credits: amount, pendingCredits: 0 },
+        select: { credits: true, pendingCredits: true },
       })
-      console.log(`- ${email}: ${user.credits} → ${updated.credits} kredi`)
+      console.log(`- ${email}: ${user.credits} → ${updated.credits} kredi (asılı kalan ${user.pendingCredits} → 0)`)
     }
   } finally {
     await prisma.$disconnect()
