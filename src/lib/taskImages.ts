@@ -24,6 +24,14 @@ export const TASK_INPUT_PREFIX = 'task-inputs'
 
 const pathKey = (field: string) => `${field.replace(/Base64$/, '')}StoragePath`
 
+// Yalnızca gerçekten base64 görsel olan alanlar taşınır. Bu alanlara bazen base64
+// yerine URL/dosya yolu düşebiliyor (ör. mannequin.referencePhotoUrl); onları
+// decode/encode turundan geçirmek içeriği bozardı — oldukları gibi bırakılırlar.
+// Kısa değerler zaten boyut sorunu değil, dokunmaya gerek yok.
+const OFFLOAD_MIN_LENGTH = 4 * 1024
+const isOffloadableBase64 = (value: unknown): value is string =>
+  typeof value === 'string' && value.length >= OFFLOAD_MIN_LENGTH && /^[A-Za-z0-9+/=]+$/.test(value)
+
 /** Task payload'undaki base64 görselleri GCS'e taşır, yerlerine depolama yolu koyar. */
 export async function offloadTaskImages(data: any): Promise<any> {
   const userId = data?.userId
@@ -39,17 +47,18 @@ export async function offloadTaskImages(data: any): Promise<any> {
     return path
   }
 
-  const refs: string[] = Array.isArray(data.referenceImagesBase64)
-    ? data.referenceImagesBase64.filter((b64: unknown) => typeof b64 === 'string' && b64.length > 0)
-    : []
-  if (refs.length) {
-    out.referenceImageStoragePaths = await Promise.all(refs.map((b64, i) => put(`ref-${i}`, b64)))
+  // Referans dizisi ya tümüyle taşınır ya hiç: sıra ve indeksler korunmalı.
+  const refs: unknown[] = Array.isArray(data.referenceImagesBase64) ? data.referenceImagesBase64 : []
+  if (refs.length && refs.every(isOffloadableBase64)) {
+    out.referenceImageStoragePaths = await Promise.all(
+      (refs as string[]).map((b64, i) => put(`ref-${i}`, b64))
+    )
     delete out.referenceImagesBase64
   }
 
   for (const field of SCALAR_IMAGE_FIELDS) {
     const value = data[field]
-    if (typeof value === 'string' && value.length > 0) {
+    if (isOffloadableBase64(value)) {
       out[pathKey(field)] = await put(field.replace(/Base64$/, ''), value)
       delete out[field]
     }
