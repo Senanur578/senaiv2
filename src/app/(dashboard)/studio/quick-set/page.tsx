@@ -135,6 +135,8 @@ export default function QuickSetPage() {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [showCreditModal, setShowCreditModal] = useState(false)
+  // Sunucudan gelen gerçek sebep ("bu üretim X kredi, bakiyeniz Y") — generic metnin yerine geçer.
+  const [creditMsg, setCreditMsg] = useState('')
   const [selectedFormat, setSelectedFormat] = useState<ImageFormat>(IMAGE_FORMATS[0]!)
   const [customWidth, setCustomWidth] = useState(1200)
   const [customHeight, setCustomHeight] = useState(1800)
@@ -252,7 +254,7 @@ export default function QuickSetPage() {
         body: JSON.stringify({ type: 'quick_set', productName, quality, prompt: customPrompt || undefined, inputUrls, modelRefImage, sceneRefImage, width, height, aspectRatio, language, styleType, background }),
       })
       const data = await res.json()
-      if (res.status === 402) { setShowCreditModal(true); return }
+      if (res.status === 402) { setCreditMsg(data?.error ?? ''); setShowCreditModal(true); return }
       if (!res.ok) throw new Error(data.error ?? t.common.error)
       setJobId(data.jobId)
       setPendingGenInfo({ jobId: data.jobId, width, height, format: selectedFormat.id, productName, prompt: customPrompt })
@@ -321,7 +323,13 @@ export default function QuickSetPage() {
       method: 'POST',
       body: JSON.stringify({ type: 'quick_set_revision', productName: displayedImage.productName, quality, sourceImageUrl: displayedImage.url, sourceGenerationId: displayedImage.id, revisionPrompt: data.revisionPrompt, width, height, aspectRatio, language }),
     })
-    if (res.status === 402) { setShowCreditModal(true); throw new Error('insufficient_credits') }
+    // Not: buradaki `data` revize formu — sunucu mesajı için yanıtın kendisi okunmalı.
+    if (res.status === 402) {
+      const errJson = await res.json().catch(() => null)
+      setCreditMsg(errJson?.error ?? '')
+      setShowCreditModal(true)
+      throw new Error('insufficient_credits')
+    }
     const json = await res.json()
     if (!res.ok) { console.error('[handleRevise] API error:', json); throw new Error(json.error ?? t.common.error) }
     const newJobId = json.jobId as string
@@ -352,7 +360,7 @@ export default function QuickSetPage() {
         body: JSON.stringify({ type: 'quick_set', variations: VAR_COUNT, productName, quality, prompt: customPrompt || undefined, inputUrls, modelRefImage, sceneRefImage, width, height, aspectRatio, language, styleType, background, shotType }),
       })
       const data = await res.json()
-      if (res.status === 402) { setShowCreditModal(true); setVarMode(false); return }
+      if (res.status === 402) { setCreditMsg(data?.error ?? ''); setShowCreditModal(true); setVarMode(false); return }
       if (!res.ok) throw new Error(data.error ?? t.common.error)
       const jobIds: string[] = data.jobIds ?? (data.jobId ? [data.jobId] : [])
       setVarPending({ width, height, productName, prompt: customPrompt, format: selectedFormat.id })
@@ -478,7 +486,7 @@ export default function QuickSetPage() {
               <AlertCircle size={22} className="text-warn" />
             </div>
             <h3 className="text-ink font-semibold text-base mb-2">{t.credits.insufficient}</h3>
-            <p className="text-ink-muted text-sm mb-6 leading-relaxed">{t.credits.insufficientDesc}</p>
+            <p className="text-ink-muted text-sm mb-6 leading-relaxed">{creditMsg || t.credits.insufficientDesc}</p>
             <div className="flex gap-2">
               <button onClick={() => setShowCreditModal(false)} className="flex-1 border border-line text-ink-muted py-2.5 rounded-xl text-sm hover:border-line-strong hover:text-ink transition">
                 {t.common.cancel}

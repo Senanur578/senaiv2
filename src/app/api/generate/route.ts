@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { getServerSession } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { CREDIT_COSTS, reserveCredits } from '@/lib/credits'
+import { CREDIT_COSTS, reserveCredits, getBalance } from '@/lib/credits'
 import { generationQueue } from '@/lib/queue'
 import { isDatabaseUnavailable } from '@/lib/database'
 import { createDevGeneration, getDevMannequins } from '@/lib/devStore'
@@ -15,6 +15,24 @@ function stripDataUri(dataUri: string | null | undefined): string | null {
   if (!dataUri) return null
   const m = dataUri.match(/^data:([^;]+);base64,(.+)$/)
   return m ? m[2] : dataUri
+}
+
+// Kredi biçimi: tam sayıysa "2", değilse "0.25" (sondaki sıfırlar atılır).
+const fmtCredits = (n: number) => (Number.isInteger(n) ? String(n) : String(Number(n.toFixed(2))))
+
+// 402'de generic "Yetersiz kredi" yerine gerçek rakamları döndür: istemci bunu
+// olduğu gibi gösterip Fiyatlar sayfasına yönlendiriyor.
+async function insufficientCreditsResponse(userId: string, required: number) {
+  const balance = await getBalance(userId).catch(() => 0)
+  return Response.json(
+    {
+      error: `Yetersiz kredi: bu üretim ${fmtCredits(required)} kredi, bakiyeniz ${fmtCredits(balance)}. Kredi yükleyin.`,
+      code: 'INSUFFICIENT_CREDITS',
+      required,
+      balance,
+    },
+    { status: 402 }
+  )
 }
 
 export async function POST(request: NextRequest) {
@@ -118,7 +136,7 @@ export async function POST(request: NextRequest) {
 
       if (process.env.SKIP_CREDIT_CHECK !== 'true') {
         const reserved = await reserveCredits(user.id, creditCost)
-        if (!reserved) return Response.json({ error: 'Yetersiz kredi' }, { status: 402 })
+        if (!reserved) return insufficientCreditsResponse(user.id, creditCost)
       }
 
       const jobId = crypto.randomUUID()
@@ -193,7 +211,7 @@ export async function POST(request: NextRequest) {
 
       if (process.env.SKIP_CREDIT_CHECK !== 'true') {
         const reserved = await reserveCredits(user.id, creditCost)
-        if (!reserved) return Response.json({ error: 'Yetersiz kredi' }, { status: 402 })
+        if (!reserved) return insufficientCreditsResponse(user.id, creditCost)
       }
 
       const jobId = crypto.randomUUID()
@@ -260,7 +278,7 @@ export async function POST(request: NextRequest) {
 
       if (process.env.SKIP_CREDIT_CHECK !== 'true') {
         const reserved = await reserveCredits(user.id, totalCost)
-        if (!reserved) return Response.json({ error: 'Yetersiz kredi' }, { status: 402 })
+        if (!reserved) return insufficientCreditsResponse(user.id, totalCost)
       }
 
       const referenceImagesBase64: string[] = []
@@ -323,7 +341,7 @@ export async function POST(request: NextRequest) {
     if (process.env.SKIP_CREDIT_CHECK !== 'true') {
       const reserved = await reserveCredits(user.id, creditCost)
       if (!reserved) {
-        return Response.json({ error: 'Yetersiz kredi' }, { status: 402 })
+        return insufficientCreditsResponse(user.id, creditCost)
       }
     }
 
@@ -392,6 +410,14 @@ export async function POST(request: NextRequest) {
 
     return Response.json({ jobId })
   } catch (error) {
+    // Teşhis: bu blok sessizce yutulduğu için 500'lerin gerçek nedeni loglara hiç
+    // düşmüyordu (Cloud Tasks 1 MB limiti günlerce görünmez kaldı). Artık logla.
+    const err = error as { code?: string; message?: string; stack?: string }
+    console.error('[api/generate] failed', JSON.stringify({
+      userId: user.id,
+      code: err?.code ?? null,
+      message: err?.message ?? String(error),
+    }))
     return Response.json(
       { error: getPublicErrorMessage(error, 'Görsel üretimi başlatılamadı') },
       { status: getErrorStatus(error) }

@@ -61,6 +61,8 @@ export default function EcommercePage() {
   const [regenerating, setRegenerating] = useState<Record<string, boolean>>({})
   const [error, setError] = useState('')
   const [showCreditModal, setShowCreditModal] = useState(false)
+  // Sunucudan gelen gerçek sebep ("bu üretim X kredi, bakiyeniz Y") — generic metnin yerine geçer.
+  const [creditMsg, setCreditMsg] = useState('')
   const [exporting, setExporting] = useState(false)
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
@@ -127,7 +129,7 @@ export default function EcommercePage() {
         }),
       })
       const data = await res.json()
-      if (res.status === 402) { setShowCreditModal(true); return }
+      if (res.status === 402) { setCreditMsg(data?.error ?? ''); setShowCreditModal(true); return }
       if (!res.ok) throw new Error(data.error ?? 'Üretim başlatılamadı')
       setJobId(data.jobId)
       setStatus('processing')
@@ -159,7 +161,7 @@ export default function EcommercePage() {
         }),
       })
       const data = await res.json()
-      if (res.status === 402) { setShowCreditModal(true); return }
+      if (res.status === 402) { setCreditMsg(data?.error ?? ''); setShowCreditModal(true); return }
       if (!res.ok) throw new Error(data.error ?? 'Yeniden üretim başlatılamadı')
       const final = await pollLoop(data.jobId, 240)
       refreshCredits()
@@ -214,7 +216,7 @@ export default function EcommercePage() {
               <AlertCircle size={22} className="text-warn" />
             </div>
             <h3 className="text-ink font-semibold text-base mb-2">Yetersiz kredi</h3>
-            <p className="text-ink-muted text-sm mb-6 leading-relaxed">Bu seti üretmek için yeterli krediniz yok.</p>
+            <p className="text-ink-muted text-sm mb-6 leading-relaxed">{creditMsg || 'Bu seti üretmek için yeterli krediniz yok.'}</p>
             <div className="flex gap-2">
               <button onClick={() => setShowCreditModal(false)} className="flex-1 border border-line text-ink-muted py-2.5 rounded-xl text-sm hover:border-line-strong hover:text-ink transition">Vazgeç</button>
               <button onClick={() => router.push('/pricing')} className="flex-1 bg-brand hover:bg-brand-lo text-white py-2.5 rounded-xl text-sm font-semibold transition">Kredi Al</button>

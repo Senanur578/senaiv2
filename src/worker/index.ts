@@ -9,6 +9,7 @@ import { prisma } from '@/lib/prisma'
 import { refundCredits } from '@/lib/credits'
 import { isDatabaseUnavailable } from '@/lib/database'
 import { updateDevGeneration } from '@/lib/devStore'
+import { hydrateTaskImages } from '@/lib/taskImages'
 import fs from 'fs'
 
 // Cloud Tasks push consumer: Cloud Tasks bu servise `POST /tasks/process` ile
@@ -89,11 +90,14 @@ const server = http.createServer(async (req: any, res: any) => {
     }
 
     const name: string = payload?.name
-    const data: any = payload?.data ?? {}
-    const jobId: string | undefined = data?.jobId
+    const rawData: any = payload?.data ?? {}
+    const jobId: string | undefined = rawData?.jobId
     log(`Task received: ${name} — jobId: ${jobId}`)
 
     try {
+      // Referans görselleri GCS'ten geri yükle (payload'da yalnız yol taşınıyor —
+      // Cloud Tasks 1 MB limiti). Eski, base64 gömülü payload'lar aynen geçer.
+      const data = await hydrateTaskImages(rawData)
       await processTask(name, data)
       log(`Task ${jobId} (${name}) completed`)
       res.writeHead(200, { 'Content-Type': 'text/plain' })
@@ -103,8 +107,8 @@ const server = http.createServer(async (req: any, res: any) => {
       log(`Task ${jobId} (${name}) failed: ${msg}`)
       if (jobId) {
         await markFailed(jobId, msg).catch((e: any) => log(`markFailed error: ${e?.message ?? e}`))
-        if (data?.userId && data?.creditCost) {
-          await refundCredits(data.userId, data.creditCost, jobId).catch((e: any) => log(`refund error: ${e?.message ?? e}`))
+        if (rawData?.userId && rawData?.creditCost) {
+          await refundCredits(rawData.userId, rawData.creditCost, jobId).catch((e: any) => log(`refund error: ${e?.message ?? e}`))
         }
       }
       // 200: hata ele alındı (markFailed + refund yapıldı) — Cloud Tasks yeniden

@@ -95,6 +95,8 @@ function MannequinStudioInner() {
   const [error, setError] = useState('')
   const [mannequinsLoading, setMannequinsLoading] = useState(true)
   const [showCreditModal, setShowCreditModal] = useState(false)
+  // Sunucudan gelen gerçek sebep ("bu üretim X kredi, bakiyeniz Y") — generic metnin yerine geçer.
+  const [creditMsg, setCreditMsg] = useState('')
   const [loading, setLoading] = useState(false)
   const [showModal, setShowModal] = useState(false)
   const [formData, setFormData] = useState<FormDataType>(EMPTY_FORM)
@@ -243,7 +245,7 @@ function MannequinStudioInner() {
         }),
       })
       const data = await res.json()
-      if (res.status === 402) { setShowCreditModal(true); return }
+      if (res.status === 402) { setCreditMsg(data?.error ?? ''); setShowCreditModal(true); return }
       if (!res.ok) throw new Error(data.error ?? t.common.error)
       setJobId(data.jobId)
       setStatus('processing')
@@ -302,7 +304,7 @@ function MannequinStudioInner() {
           <Card className="p-8 max-w-sm w-full text-center shadow-[var(--shadow-pop)]">
             <AlertCircle size={40} className="text-warn mx-auto mb-4" />
             <h3 className="text-ink font-bold text-lg mb-2 tracking-tight">{t.credits.insufficient}</h3>
-            <p className="text-ink-muted text-sm mb-6">{t.credits.insufficientDesc}</p>
+            <p className="text-ink-muted text-sm mb-6">{creditMsg || t.credits.insufficientDesc}</p>
             <div className="flex gap-3">
               <Button variant="secondary" onClick={() => setShowCreditModal(false)} className="flex-1">{t.common.cancel}</Button>
               <Button variant="primary" onClick={() => router.push('/pricing')} className="flex-1">{t.credits.buyButton}</Button>

@@ -14,8 +14,17 @@ export function getPublicErrorMessage(error: unknown, fallback = 'Sunucu hatası
     return 'Veritabani baglantisi kurulamadı. PostgreSQL servisini başlatıp tekrar deneyin.'
   }
 
+  // Cloud Tasks 1 MB görev limiti — kullanıcıya "başlatılamadı" yerine ne yapacağını söyle.
+  if (code === 'TASK_PAYLOAD_TOO_LARGE' || message.includes('task size too large')) {
+    return 'Yüklediğiniz görseller çok büyük. Daha küçük (veya daha az) referans görseliyle tekrar deneyin.'
+  }
+
   if (message.includes('cloud tasks') || message.includes('cloudtasks')) {
     return 'Kuyruk servisine baglanılamadı. Lütfen daha sonra tekrar deneyin.'
+  }
+
+  if (message.includes('permission') || message.includes('storage') || message.includes('bucket')) {
+    return 'Görseller depolamaya yazılamadı. Lütfen daha sonra tekrar deneyin.'
   }
 
   return fallback
@@ -37,6 +46,10 @@ export function getErrorStatus(error: unknown, fallback = 500) {
 
   if (message.includes('redis') || message.includes('bullmq')) {
     return 503
+  }
+
+  if (code === 'TASK_PAYLOAD_TOO_LARGE' || message.includes('task size too large')) {
+    return 413
   }
 
   return fallback
