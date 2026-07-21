@@ -8,7 +8,12 @@ export interface RateLimitResult {
 
 // Sabit-pencere (fixed-window) sayaç — DB tabanlı, Redis YOK.
 // Her (key, pencere) için tek satır; atomik increment (upsert).
-export async function rateLimit(key: string, limit: number, windowSecs: number): Promise<RateLimitResult> {
+export async function rateLimit(
+  key: string,
+  limit: number,
+  windowSecs: number,
+  increment = 1
+): Promise<RateLimitResult> {
   const windowMs = windowSecs * 1000
   const windowStartMs = Math.floor(Date.now() / windowMs) * windowMs
   const windowStart = new Date(windowStartMs)
@@ -16,8 +21,8 @@ export async function rateLimit(key: string, limit: number, windowSecs: number):
   try {
     const rec = await prisma.rateLimitWindow.upsert({
       where: { key_windowStart: { key, windowStart } },
-      create: { key, windowStart, count: 1 },
-      update: { count: { increment: 1 } },
+      create: { key, windowStart, count: increment },
+      update: { count: { increment } },
     })
     // Fırsatçı temizlik: tabloyu şişirmemek için ara sıra eski pencereleri sil.
     if (Math.random() < 0.01) {
@@ -28,7 +33,7 @@ export async function rateLimit(key: string, limit: number, windowSecs: number):
     return { allowed: rec.count <= limit, remaining: Math.max(0, limit - rec.count), resetAt }
   } catch {
     // DB erişilemezse fail-open (istek geçer).
-    return { allowed: true, remaining: limit - 1, resetAt }
+    return { allowed: true, remaining: limit - increment, resetAt }
   }
 }
 
@@ -43,6 +48,17 @@ export function authLimiter(ip: string) {
 /** 30 üretim / dakika / kullanıcı */
 export function generationLimiter(userId: string) {
   return rateLimit(`gen:${userId}`, 30, 60)
+}
+
+/**
+ * Günlük GLOBAL görsel tavanı — maliyet sigortası. Vertex harcaması bu tavanla
+ * sınırlı kalır (kaçak döngü / kötüye kullanım senaryosu). DAILY_GENERATION_CAP
+ * env'i ile ayarlanır, varsayılan 100 görsel/gün. Sayaç istek değil GÖRSEL sayar:
+ * 6 kareli set 6 birim düşer.
+ */
+export function dailyImageCap(images: number) {
+  const cap = Number(process.env.DAILY_GENERATION_CAP ?? 100)
+  return rateLimit('gencap:global', cap, 24 * 60 * 60, Math.max(1, images))
 }
 
 /** İstek başlıklarından istemci IP'si. */

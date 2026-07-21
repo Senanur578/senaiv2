@@ -6,7 +6,7 @@ import { generationQueue } from '@/lib/queue'
 import { isDatabaseUnavailable } from '@/lib/database'
 import { createDevGeneration, getDevMannequins } from '@/lib/devStore'
 import { getErrorStatus, getPublicErrorMessage } from '@/lib/serverError'
-import { generationLimiter } from '@/lib/rate-limit'
+import { generationLimiter, dailyImageCap } from '@/lib/rate-limit'
 
 // Referans görselleri artık DİSKE YAZILMIYOR. Cloud Tasks payload'una base64 olarak
 // gömülüyor (worker referenceImagesBase64 / productImageBase64 bekliyor). Serverless'te
@@ -112,6 +112,29 @@ export async function POST(request: NextRequest) {
     // Arka plan kaldırma özelliği üründen kaldırıldı (gerçek kesim yoktu). Eski istemciler gelirse reddet.
     if (type === 'remove_bg') {
       return Response.json({ error: 'Bu özellik kaldırıldı.' }, { status: 400 })
+    }
+
+    // MALİYET SİGORTASI — günlük global görsel tavanı (DAILY_GENERATION_CAP, vars. 100).
+    // Vertex faturası bu tavanın üstüne çıkamaz; kaçak döngü/kötüye kullanımı durdurur.
+    const plannedImages =
+      type === 'mannequin'
+        ? Math.max(1, selectedPoses.length)
+        : type === 'trendyol_set'
+        ? (Array.isArray(selectedFrames) && selectedFrames.length ? Math.min(selectedFrames.length, 6) : 6)
+        : type === 'quick_set' && typeof variations === 'number' && variations > 1
+        ? Math.min(Math.max(2, Math.floor(variations)), 4)
+        : 1
+    const cap = await dailyImageCap(plannedImages)
+    if (!cap.allowed) {
+      console.warn('[api/generate] günlük tavan aşıldı', JSON.stringify({ userId: user.id, plannedImages }))
+      return Response.json(
+        {
+          error: 'Günlük üretim tavanına ulaşıldı. Sistem koruması gereği üretim yarın tekrar açılacak.',
+          code: 'DAILY_CAP_REACHED',
+          resetAt: cap.resetAt,
+        },
+        { status: 429 }
+      )
     }
 
     if (type === 'mannequin') {

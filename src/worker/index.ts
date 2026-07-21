@@ -24,6 +24,32 @@ function log(msg: string) {
   try { fs.appendFileSync(LOG_FILE, line) } catch {}
 }
 
+// Cloud Tasks teslimi "en az bir kez"dir: aynı görev (retry / ağ kopması) iki kez
+// gelebilir. İşi yalnızca 'pending' → 'processing' geçişini kazanan teslim üstlenir;
+// ikinci teslim hiçbir şey üretmeden 200 döner. Çift üretim = çift Vertex maliyeti.
+// Çökme sonrası 'processing'te asılı kalan işler STALE_MS sonra yeniden alınabilir
+// (normal iş dispatch deadline'ından — 15 dk — çok önce biter).
+const STALE_MS = 30 * 60 * 1000
+
+async function claimJob(jobId: string): Promise<boolean> {
+  try {
+    const claimed = await prisma.generation.updateMany({
+      where: { jobId, status: 'pending' },
+      data: { status: 'processing' },
+    })
+    if (claimed.count > 0) return true
+
+    const stale = await prisma.generation.updateMany({
+      where: { jobId, status: 'processing', createdAt: { lt: new Date(Date.now() - STALE_MS) } },
+      data: { status: 'processing' },
+    })
+    return stale.count > 0
+  } catch (error) {
+    if (isDatabaseUnavailable(error)) return true // dev-store yolu: eski davranış
+    throw error
+  }
+}
+
 async function markFailed(jobId: string, errorMsg: string) {
   try {
     await prisma.generation.update({
@@ -93,6 +119,14 @@ const server = http.createServer(async (req: any, res: any) => {
     const rawData: any = payload?.data ?? {}
     const jobId: string | undefined = rawData?.jobId
     log(`Task received: ${name} — jobId: ${jobId}`)
+
+    // Idempotency: bu görevi daha önce başka bir teslim üstlendiyse tekrar üretme.
+    if (jobId && !(await claimJob(jobId).catch(() => true))) {
+      log(`Task ${jobId} (${name}) zaten üstlenilmiş — atlanıyor (idempotent)`)
+      res.writeHead(200, { 'Content-Type': 'text/plain' })
+      res.end('duplicate-skipped')
+      return
+    }
 
     try {
       // Referans görselleri GCS'ten geri yükle (payload'da yalnız yol taşınıyor —

@@ -55,7 +55,9 @@ async function add(name: string, data: any): Promise<void> {
         body,
         oidcToken: { serviceAccountEmail: INVOKER_SA, audience: WORKER_URL },
       },
-      dispatchDeadline: { seconds: 1800 },
+      // Üretim süresine göre 15 dk: bunu aşan iş zaten takılmıştır (retry politikası
+      // kuyrukta max 2 deneme = 1 retry; worker idempotent claim ile çift üretimi engeller).
+      dispatchDeadline: { seconds: 900 },
     },
   })
 }
