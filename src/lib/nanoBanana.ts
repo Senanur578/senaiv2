@@ -29,6 +29,9 @@ async function sleep(ms: number) {
 export interface NanoBananaParams {
   prompt: string
   productImageBase64?: string
+  // Çoklu ürün referansı (1-4): aynı ürünün farklı açıları. Verilirse productImageBase64
+  // yerine BU dizi sırayla eklenir (Image 1..N). Prompt derleyicisi aynı sırayı varsayar.
+  productImagesBase64?: string[]
   mannequinImageBase64?: string
   // Madde 4 — rol-etiketli çoklu referans. Sırayla eklenir (ürün, manken, model, sahne).
   // Prompt bunları sıra numarasıyla (Image 1/2/3...) tarif ettiği için ekleme sırası SABİT olmalı.
@@ -48,8 +51,11 @@ export async function generateWithNanaBanana(
   if (!token) throw new Error('Failed to obtain ADC access token')
 
   const parts: unknown[] = []
-  if (params.productImageBase64) {
-    parts.push({ inlineData: { mimeType: 'image/jpeg', data: params.productImageBase64 } })
+  const productImages = params.productImagesBase64?.length
+    ? params.productImagesBase64
+    : params.productImageBase64 ? [params.productImageBase64] : []
+  for (const img of productImages) {
+    parts.push({ inlineData: { mimeType: 'image/jpeg', data: img } })
   }
   if (params.mannequinImageBase64) {
     parts.push({ inlineData: { mimeType: 'image/jpeg', data: params.mannequinImageBase64 } })
@@ -194,6 +200,8 @@ export async function generateMannequinPose(params: {
 
 export async function generateProductPose(params: {
   productImageBase64?: string
+  // Çoklu ürün referansı (aynı ürün, farklı açılar) — verilirse tekil alanın yerine geçer.
+  productImagesBase64?: string[]
   // Madde 4 — opsiyonel rol referansları. Verilmezse davranış eskisiyle birebir aynı (tek görsel).
   modelRefBase64?: string
   sceneRefBase64?: string
@@ -206,6 +214,7 @@ export async function generateProductPose(params: {
     const { buffer } = await generateWithNanaBanana({
       prompt: params.posePrompt,
       productImageBase64: params.productImageBase64,
+      productImagesBase64: params.productImagesBase64,
       modelRefBase64: params.modelRefBase64,
       sceneRefBase64: params.sceneRefBase64,
       aspectRatio: params.aspectRatio || '9:16',

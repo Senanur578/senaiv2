@@ -35,6 +35,8 @@ export async function GET(
   )
 
   return Response.json({
+    // generationId: kare revizesinde sürüm zinciri (parentGenerationId) için istemciye gerekli.
+    generationId: generation.id,
     status: generation.status,
     outputUrls: signed.filter((u): u is string => Boolean(u)),
     errorMsg: generation.errorMsg,

@@ -1,6 +1,11 @@
 import { prisma } from '@/lib/prisma'
 import { generateProductPose } from '@/lib/nanoBanana'
-import { FRAME_PLANS, guessCategoryFromName, type Category, type FrameSlot } from '@/lib/framePlans'
+import {
+  FRAME_PLANS, guessCategoryFromName, isCategory, framePosition,
+  type Category, type FrameSlot, type ProductLabel,
+} from '@/lib/framePlans'
+import { compileFramePrompt, type IdentitySource, type ProductRefRole } from '@/lib/framePrompt'
+import { sanitizeModelSpec, compileModelSpec } from '@/lib/modelSpec'
 import { classifyCategoryVision } from '@/lib/classifyCategory'
 import { getStorage } from '@/lib/storage'
 import { refundCredits, confirmUsage } from '@/lib/credits'
@@ -11,6 +16,10 @@ import { updateDevGeneration } from '@/lib/devStore'
 import { logActivity, Actions } from '@/lib/activity'
 import { createNotification, NotifTypes } from '@/lib/notifications'
 import fs from 'fs'
+
+// E-TİCARET ÇEKİMİ SETİ — çoklu ürün görseli + model tarifi/referansı + kare bazlı revize.
+// Prompt derlemesi src/lib/framePrompt.ts'te (7 katman, sabit sıra); bu dosya orkestrasyon yapar:
+// kategori tespiti → kare seçimi → akıllı ürün referansı eşleme → model kimliği zinciri → render/upload.
 
 const LOG_FILE = '/tmp/worker.log'
 function wlog(msg: string) {
@@ -31,60 +40,44 @@ async function markGeneration(jobId: string, data: any) {
   }
 }
 
-// PRODUCT_LOCK — her karede zorunlu (değişmez). Kategori-nötr (giysi, ayakkabı, çanta, aksesuar...).
-const PRODUCT_LOCK = 'PRODUCT IDENTITY LOCK — MANDATORY, OVERRIDES ANY CONFLICTING INSTRUCTION: '
-  + 'The item shown MUST be the EXACT SAME physical product as in the product reference image (Image 1). '
-  + 'Reproduce with 100% accuracy: the exact colour and colour tone(s); every strap, band, panel, part and its '
-  + 'exact arrangement and crossing; buckles, hardware, fastenings, zippers, laces and velcro; the sole, base, '
-  + 'heel and platform; all stitching; texture and material finish (leather, metallic, fabric etc.); any logo, '
-  + 'brand mark, printed or embroidered text; pattern and print placement; and all proportions. '
-  + 'Only the camera angle, framing, background and — for model shots — the wearer and pose may change. '
-  + 'STRICTLY FORBIDDEN (negative): different design, altered or rearranged straps/bands, modified buckle, '
-  + 'modified or restyled sole/heel, colour shift, added or removed parts, changed pattern/logo/text, different '
-  + 'silhouette, or inventing any detail not present in the reference. When in doubt, copy the detail exactly from Image 1.'
-const GROUNDING = 'LIGHTING AND SHADOW: Light direction, colour temperature and intensity must match the scene. '
-  + 'Cast a soft, physically plausible contact shadow where the product meets the surface. '
-  + 'The product must NOT look pasted, cut out, or floating.'
+const MAX_PRODUCT_REFS = 4
 
-// SET CONSISTENCY — set içi tutarlılık kilidi. 6 kare TEK stüdyo çekiminden çıkmış gibi görünmeli:
-// aynı beyaz zemin, aynı ışık sıcaklığı, aynı beyaz dengesi, aynı renk tonu. Sistem bloğudur —
-// kullanıcının Gelişmiş mod metniyle çakışırsa BU öncelikli (fullPrompt'ta en sona eklenir + "OVERRIDES" ifadesi).
-// Beyaz-zemin kareler (PRODUCT_ONLY / GHOST) için tam blok. Lifestyle stilinde zemin serbest bırakılır.
-const SET_CONSISTENCY_WHITE = '\nSET CONSISTENCY — MANDATORY, OVERRIDES ANY CONFLICTING ART DIRECTION OR ADDITIONAL PROMPT: '
-  + 'Identical studio setup across all frames: pure white seamless background (#FFFFFF, RGB kanalları eşit — nötr, tint yok), '
-  + 'soft even studio lighting, aynı ışık sıcaklığı (nötr beyaz ~5500K hissi), aynı beyaz dengesi, gölgeler yumuşak ve tutarlı. '
-  + "Ürünün renk tonu her karede referans görselle (Image 1) birebir aynı — renk kayması, sıcaklık farkı, doygunluk değişimi YASAK. "
-  + 'FORBIDDEN (negative): cream/beige/off-white background, warm color cast, different lighting setup, color temperature shift.'
-// Model kareleri (ON_MODEL) ve Lifestyle stili: ortam korunur, ama ışık sıcaklığı + beyaz dengesi + ürün renk tonu set genelinde tutarlı kalır.
-const SET_CONSISTENCY_COLOR = '\nSET CONSISTENCY — MANDATORY, OVERRIDES ANY CONFLICTING COLOR TEMPERATURE OR WHITE BALANCE DIRECTION: '
-  + 'keep the same light temperature (nötr beyaz ~5500K hissi) and the same white balance as the rest of the set. '
-  + 'Ürünün renk tonu her karede referans görselle (Image 1) birebir aynı — renk kayması, sıcaklık farkı, '
-  + 'doygunluk değişimi YASAK. FORBIDDEN (negative): warm color cast, color temperature shift, saturation change.'
+interface ProductImage { base64: string; label: ProductLabel }
 
-// Stil (madde 2) — quickSet ile aynı sözlük. Her kareye eklenir; kare kompozisyonunu (ön/arka/detay) bozmaz.
-const STYLE_PROMPTS: Record<string, string> = {
-  marketplace: 'Style: clean e-commerce marketplace look, professional studio lighting, sharp product detail, photorealistic commercial quality.',
-  lifestyle: 'Style: lifestyle editorial look, warm natural ambient light, magazine quality, photorealistic.',
-  hero: 'Style: premium hero campaign look, dramatic lighting with rich contrast, high-end fashion editorial, ultra photorealistic.',
-  studio: 'Style: neutral studio catalog look, three-point lighting, professional retouching quality, photorealistic materials.',
+/** Payload'daki görsel dizisi + etiket dizisini eşleyerek ürün referanslarını kurar. */
+function readProductImages(data: any): ProductImage[] {
+  const images: string[] = Array.isArray(data.referenceImagesBase64) ? data.referenceImagesBase64.filter(Boolean) : []
+  const labels: unknown[] = Array.isArray(data.productLabels) ? data.productLabels : []
+  const valid: ProductLabel[] = ['AUTO', 'ON', 'ARKA', 'YAN', 'DETAY', 'ETIKET']
+  return images.slice(0, MAX_PRODUCT_REFS).map((base64, i) => {
+    const raw = labels[i]
+    const label = typeof raw === 'string' && (valid as string[]).includes(raw) ? (raw as ProductLabel) : 'AUTO'
+    return { base64, label }
+  })
 }
 
-// SERT KURAL — kare tipi kilidi (kategoriden bağımsız). Kare içeriğinde insan olup olmayacağını belirler.
-const FRAME_TYPE_CLAUSE: Record<FrameSlot['frameType'], string> = {
-  PRODUCT_ONLY: '\nPRODUCT-ONLY SHOT — MANDATORY: Show ONLY the product itself as a standalone still-life, centered on a clean pure white studio background (#FFFFFF). There must be NO person, NO model, NO mannequin, NO human, NO body parts, NO hands, feet, legs, arms or skin anywhere in the image. The product is NOT worn and NOT held by anyone. FORBIDDEN: person, model, human, mannequin, body, worn, lifestyle scene, environment.',
-  ON_MODEL: '\nON-MODEL SHOT: the product is worn or used naturally by a professional human model, as appropriate for this product type. The product itself stays 100% identical to the product reference (Image 1).',
-  GHOST: '\nGHOST / INVISIBLE FORM: the product is shown holding its natural worn 3D shape with NO visible person, hands or mannequin (invisible support). Pure white background.',
+/**
+ * AKILLI ÜRÜN REFERANSI EŞLEME — kare, tercih ettiği etikete sahip görseli BİRİNCİL referans alır
+ * (ör. arka karesi "Arka" etiketli görseli). Ana görsel (index 0) HER karede listede kalır.
+ */
+function orderProductRefs(frame: FrameSlot, images: ProductImage[]): { ordered: ProductImage[]; roles: ProductRefRole[] } {
+  const main = images[0]
+  if (!main) return { ordered: [], roles: [] }
+  const preferredIdx = frame.preferredLabel
+    ? images.findIndex((img, i) => i > 0 && img.label === frame.preferredLabel)
+    : -1
+  const ordered = preferredIdx > 0
+    ? [images[preferredIdx]!, main, ...images.filter((_, i) => i !== 0 && i !== preferredIdx)]
+    : [...images]
+  const roles: ProductRefRole[] = ordered.map((img, i) => ({ label: img.label, primary: i === 0 }))
+  return { ordered: ordered.slice(0, MAX_PRODUCT_REFS), roles: roles.slice(0, MAX_PRODUCT_REFS) }
 }
 
-// İsimden → görselden kategori çöz. Manuel seçim varsa (auto değil) onu kullan.
+// İsimden → görselden kategori çöz. Manuel seçim varsa (auto değil) o kazanır.
 async function resolveCategory(manual: string | undefined, name: string, productBase64: string): Promise<{ category: Category; source: string }> {
-  const CATS: Category[] = ['GIYIM', 'AYAKKABI', 'CANTA', 'GENEL']
-  if (manual && manual !== 'auto' && (CATS as string[]).includes(manual)) {
-    return { category: manual as Category, source: 'manuel' }
-  }
+  if (manual && manual !== 'auto' && isCategory(manual)) return { category: manual, source: 'manuel' }
   const byName = guessCategoryFromName(name)
   if (byName) return { category: byName, source: 'isim' }
-  // İsim belirsiz → görselden hafif sınıflandırma (hata olursa GENEL).
   const byVision = await classifyCategoryVision(productBase64, name)
   return { category: byVision, source: 'görsel' }
 }
@@ -99,98 +92,141 @@ async function renderFix5(buf: Buffer, w: number, h: number, jpegQuality: number
   catch { return await render({ quality: jpegQuality, chromaSubsampling: '4:4:4' }) }
 }
 
+/**
+ * Tek-kare revize/yenilemede model kimliğini korumak için sette daha önce üretilmiş bir kareyi
+ * depodan indirir: önce aynı karenin önceki sürümü (poz ailesi de korunur), yoksa planın ilk
+ * ON_MODEL karesi. Bulunamazsa null → tarif bloğuna düşülür.
+ */
+async function loadIdentityFromSet(
+  userId: string, storageJobId: string, plan: FrameSlot[], frame: FrameSlot,
+): Promise<{ base64: string; source: IdentitySource } | null> {
+  const storage = getStorage()
+  const tryPath = async (id: string) => {
+    try {
+      const buf = await storage.downloadObject(`${userId}/${storageJobId}/${id}.jpg`)
+      return buf.toString('base64')
+    } catch { return null }
+  }
+  if (frame.frameType === 'ON_MODEL') {
+    const own = await tryPath(frame.id)
+    if (own) return { base64: own, source: 'PREVIOUS_FRAME' }
+  }
+  for (const candidate of plan.filter((f) => f.frameType === 'ON_MODEL' && f.id !== frame.id)) {
+    const b64 = await tryPath(candidate.id)
+    if (b64) return { base64: b64, source: 'SET_CHAIN' }
+  }
+  return null
+}
+
 export async function processTrendyolSet(job: any) {
-  const { jobId, userId, productName, creditCost, referenceImagesBase64 = [] } = job.data
-  // Madde 4 — kullanıcı model referansı (opsiyonel). Verilirse model karesi (model:true) görünümünü/
-  // pozunu BUNDAN alır (ürün yine kilitli). Kayıtlı koleksiyon modeli mantığıyla çelişmez: set akışında
-  // kayıtlı model yok, referans verildiğinde kazanır. Model karesi çıktısı, plan içinde sonraki bir
-  // model karesi (modelRef) olursa aynı modeli korumak için ona aktarılır — 6'lı planlarda tek model karesi var.
+  const { jobId, userId, productName, creditCost } = job.data
+  const productImages = readProductImages(job.data)
   const userModelRefBase64: string | undefined = job.data.modelRefBase64 || undefined
-  const language = job.data.language ?? 'tr'
-  // Stil (madde 2) + gelişmiş mod ekstra talimat + rol sahne referansı (madde 4).
-  const styleClause: string = (job.data.styleType && STYLE_PROMPTS[job.data.styleType]) ? STYLE_PROMPTS[job.data.styleType]! : ''
-  const extraPrompt: string = typeof job.data.prompt === 'string' && job.data.prompt.trim() ? job.data.prompt.trim() : ''
   const sceneRefBase64: string | undefined = job.data.sceneRefBase64 || undefined
-  // Tek-kare yeniden üretimde çıktı, orijinal setin klasörüne yazılır (storageJobId) → set tutarlı kalır,
-  // /api/export doğru paketi verir. Yoksa kendi jobId klasörü kullanılır.
+  const modelSpec = sanitizeModelSpec(job.data.modelSpec)
+  const modelSpecText = compileModelSpec(modelSpec)
+  const styleType: string | undefined = job.data.styleType
+  const userPrompt: string = typeof job.data.prompt === 'string' ? job.data.prompt.trim() : ''
+  const revisionInstruction: string = typeof job.data.revisionInstruction === 'string' ? job.data.revisionInstruction.trim() : ''
+  // Tek-kare yeniden üretimde çıktı, orijinal setin klasörüne yazılır (storageJobId) → set + ZIP tutarlı.
   const storageJobId: string = job.data.storageJobId || jobId
-  // Trendyol standardı 1200x1800 (2:3). Kullanıcı override edebilir.
+  const isSingleFrameJob = Boolean(job.data.storageJobId)
+  // Pazaryeri standardı 1200x1800 (2:3).
   const targetWidth = job.data.width && job.data.width > 0 ? job.data.width : 1200
   const targetHeight = job.data.height && job.data.height > 0 ? job.data.height : 1800
   const geminiAspect = '2:3'
   const jpegQuality = 95
-  const productBase64: string | undefined = referenceImagesBase64[0]
 
-  if (!productBase64) {
+  if (!productImages.length) {
     await markGeneration(jobId, { status: 'failed', errorMsg: 'Ürün görseli gerekli (set)' })
     if (process.env.SKIP_CREDIT_CHECK !== 'true') await refundCredits(userId, creditCost, jobId)
     return
   }
 
-  // Kategori tespiti (manuel > isim > görsel). Kare planı buna göre seçilir.
-  const { category, source } = await resolveCategory(job.data.category, productName || '', productBase64)
+  const { category, source } = await resolveCategory(job.data.category, productName || '', productImages[0]!.base64)
   const plan = FRAME_PLANS[category]
   // Seçim NN pozisyon önekiyle eşleşir (auto tespitte UI planından farklı slug'lar olsa da doğru çalışır).
   const wantedNN: Set<string> | null = Array.isArray(job.data.selectedFrames) && job.data.selectedFrames.length
-    ? new Set(job.data.selectedFrames.map((s: string) => String(s).slice(0, 2)))
+    ? new Set(job.data.selectedFrames.map((s: string) => framePosition(String(s))))
     : null
-  const frames = wantedNN ? plan.filter((f) => wantedNN.has(f.id.slice(0, 2))) : plan
-  wlog(`Trendyol SET jobId: ${jobId} — kategori: ${category} (${source}) — ${frames.length} kare, ürün ref: VAR`)
+  const frames = wantedNN ? plan.filter((f) => wantedNN.has(framePosition(f.id))) : plan
+
+  wlog(`E-ticaret SET ${jobId} — kategori: ${category} (${source}) — ${frames.length} kare — `
+    + `ürün ref: ${productImages.length} (${productImages.map((p) => p.label).join(',')}) — `
+    + `model: ${userModelRefBase64 ? 'referans' : modelSpecText ? 'tarif' : 'nötr'}${revisionInstruction ? ' — REVİZE' : ''}`)
 
   try { await markGeneration(jobId, { status: 'processing' }) } catch { /* dev */ }
 
   const outputUrls: string[] = []
-  let modelRefBase64: string | null = null
   let produced = 0
+
+  // MODEL KİMLİĞİ ZİNCİRİ: referans görsel varsa tüm ON_MODEL karelerde o kullanılır; yoksa
+  // ilk ON_MODEL kare tarif bloğuyla üretilir ve ÇIKTISI sonraki ON_MODEL karelere kimlik referansı olur.
+  let chainIdentityBase64: string | null = null
+  // Tek-kare işlerde (revize / hızlı yenile) kimlik, sette daha önce üretilmiş kareden gelir.
+  if (isSingleFrameJob && !userModelRefBase64 && frames.some((f) => f.frameType === 'ON_MODEL')) {
+    const anchor = await loadIdentityFromSet(userId, storageJobId, plan, frames.find((f) => f.frameType === 'ON_MODEL')!)
+    if (anchor) {
+      chainIdentityBase64 = anchor.base64
+      wlog(`  kimlik referansı sette bulundu (${anchor.source})`)
+    }
+  }
 
   for (const frame of frames) {
     try {
-      const basePrompt = frame.prompt(productName || 'ürün')
-      // ÜRÜN HER KAREDE Image 1 = ORİJİNAL kullanıcı görseli (kilitli). Üretilmiş çıktı ASLA ürün referansı olmaz → zincirleme sapma engellenir.
-      // Image 2 (model görünümü): K6 kullanıcı model referansını; K7 (modelRef) aynı modeli korumak için K6 çıktısını alır — AMA ürünü değil.
-      const modelAppearanceRef: string | undefined =
-        (frame.model && userModelRefBase64) ? userModelRefBase64
-          : (frame.modelRef && modelRefBase64) ? modelRefBase64
-            : undefined
-      const roleClause = (frame.model && userModelRefBase64)
-        ? `\nREFERENCE IMAGES: Image 1 = THE PRODUCT (locked, reproduce exactly). Image 2 = MODEL reference — use it ONLY for the model's appearance (face, hair, skin tone, body) and pose; take NO product from it.`
-        : (frame.modelRef && modelRefBase64)
-          ? `\nREFERENCE IMAGES: Image 1 = THE PRODUCT (locked — the product comes ONLY from here, reproduce every detail exactly). Image 2 = the SAME model from the previous shot — keep the same person and pose family, but take NO product detail whatsoever from Image 2.`
-          : ''
-      // Sahne referansı (madde 4) yalnızca model kareleri için anlamlı (ortam/ışık); ürün karelerinde beyaz fon şart.
-      const sceneForFrame = frame.model ? sceneRefBase64 : undefined
-      const sceneClause = sceneForFrame
-        ? `\nSCENE reference (last image) = use ONLY for environment, lighting and mood; take NO product from it.`
-        : ''
-      const styleLine = styleClause ? `\n${styleClause}` : ''
-      const extraLine = extraPrompt ? `\nAdditional art direction: ${extraPrompt}` : ''
-      // SERT kare tipi kilidi — PRODUCT_ONLY karelerde insan yok, ON_MODEL'de model serbest, GHOST insansız form.
-      const frameTypeClause = FRAME_TYPE_CLAUSE[frame.frameType]
-      // SET CONSISTENCY (madde 1/3) — beyaz-zemin kareler tam blok; model/lifestyle yalnız renk-ışık dengesi.
-      // Lifestyle stilinde ürün karelerinde de zemin serbest kalır (madde 2). Blok en sona eklenir → Gelişmiş mod metnini geçersiz kılar (madde 3).
-      const isLifestyle = job.data.styleType === 'lifestyle'
-      const whiteBgFrame = frame.frameType === 'PRODUCT_ONLY' || frame.frameType === 'GHOST'
-      const setConsistencyClause = (whiteBgFrame && !isLifestyle) ? SET_CONSISTENCY_WHITE : SET_CONSISTENCY_COLOR
-      const fullPrompt = `${basePrompt}${roleClause}${sceneClause}${frameTypeClause}${styleLine}${extraLine}\n${GROUNDING}\n${PRODUCT_LOCK}${setConsistencyClause}`
+      const { ordered, roles } = orderProductRefs(frame, productImages)
+      const isOnModel = frame.frameType === 'ON_MODEL'
+
+      // Kimlik referansı: kullanıcı referansı > set zinciri > (yok → tarif bloğu)
+      let identitySource: IdentitySource | null = null
+      let identityBase64: string | undefined
+      if (isOnModel) {
+        if (userModelRefBase64) {
+          identitySource = 'USER_REF'
+          identityBase64 = userModelRefBase64
+        } else if (chainIdentityBase64) {
+          identitySource = isSingleFrameJob ? 'PREVIOUS_FRAME' : 'SET_CHAIN'
+          identityBase64 = chainIdentityBase64
+        }
+      }
+      // Sahne referansı yalnız ortam anlamlı olan karelerde (model / bağlam).
+      const sceneForFrame = (isOnModel || frame.frameType === 'CONTEXT') ? sceneRefBase64 : undefined
+
+      const fullPrompt = compileFramePrompt({
+        frame,
+        productName: productName || 'ürün',
+        productRefs: roles,
+        identitySource,
+        hasSceneRef: Boolean(sceneForFrame),
+        modelSpecText,
+        styleType,
+        userPrompt,
+        revisionInstruction,
+      })
+
       const raw = await generateProductPose({
-        productImageBase64: productBase64, // her zaman orijinal ürün (Image 1)
-        modelRefBase64: modelAppearanceRef, // Image 2: model görünümü (varsa)
+        productImagesBase64: ordered.map((p) => p.base64),
+        modelRefBase64: identityBase64,
         sceneRefBase64: sceneForFrame,
         posePrompt: fullPrompt,
         aspectRatio: geminiAspect,
         imageSize: '1K',
-        temperature: 0.2, // ürün sadakati için düşük (yeniden yorumlamayı azaltır)
+        temperature: 0.2, // ürün sadakati için düşük
       })
       if (!raw) { wlog(`  ${frame.id}: görsel üretilemedi, atlanıyor`); continue }
+
       const rendered = await renderFix5(raw, targetWidth, targetHeight, jpegQuality)
       const storagePath = `${userId}/${storageJobId}/${frame.id}.jpg`
       await getStorage().uploadFinal(storagePath, rendered)
       outputUrls.push(storagePath)
       produced++
-      // Kare kare ilerleme: her başarılı kareden sonra outputUrls'i güncelle (status poll canlı gösterir).
+      // Kare kare ilerleme: her başarılı kareden sonra outputUrls güncellenir (poll canlı gösterir).
       await markGeneration(jobId, { status: 'processing', outputUrls: [...outputUrls] }).catch(() => { })
-      // Model karesi çıktısını sonraki model karesi (modelRef) için sakla (aynı model).
-      if (frame.model) modelRefBase64 = rendered.toString('base64')
+
+      // Set boyunca TEK model: ilk üretilen ON_MODEL karesi kimlik çıpası olur.
+      if (isOnModel && !userModelRefBase64 && !chainIdentityBase64) {
+        chainIdentityBase64 = rendered.toString('base64')
+      }
       wlog(`  ${frame.id} (${frame.label}) tamam — ${Math.round(rendered.length / 1024)} KB`)
     } catch (err) {
       wlog(`  ${frame.id} başarısız (atlandı): ${err instanceof Error ? err.message : String(err)}`)
@@ -212,7 +248,6 @@ export async function processTrendyolSet(job: any) {
     wlog(`${missing} kare eksik — orantılı iade yapıldı`)
   }
 
-  // Tahmini Vertex maliyeti (USD) — üretilen görsel sayısı × birim fiyat (kayıt alanı, akışı etkilemez).
   const costEstimate = estimateVertexUsd(PRIMARY_IMAGE_MODEL, job.data.quality, outputUrls.length)
   const generation = await (async () => {
     try {
@@ -231,11 +266,16 @@ export async function processTrendyolSet(job: any) {
   if (process.env.SKIP_CREDIT_CHECK !== 'true') {
     await confirmUsage(userId, creditCost, generation.id)
   }
-  logActivity({ userId, action: Actions.GENERATE_COMPLETE, entity: 'generation', entityId: generation.id, details: { jobId, type: 'trendyol_set', outputCount: outputUrls.length } })
-  createNotification({
-    userId, type: NotifTypes.GENERATION_COMPLETE,
-    title: 'Trendyol Setin Hazır! 📦', message: `${produced} kareli ürün setiniz oluşturuldu.`,
-    data: { generationId: generation.id, outputUrls },
+  logActivity({
+    userId, action: Actions.GENERATE_COMPLETE, entity: 'generation', entityId: generation.id,
+    details: { jobId, type: 'trendyol_set', category, outputCount: outputUrls.length, revision: Boolean(revisionInstruction) },
   })
+  if (!isSingleFrameJob) {
+    createNotification({
+      userId, type: NotifTypes.GENERATION_COMPLETE,
+      title: 'E-Ticaret Setin Hazır! 📦', message: `${produced} kareli ürün setiniz oluşturuldu.`,
+      data: { generationId: generation.id, outputUrls },
+    })
+  }
   wlog(`${jobId} SET completed — ${produced}/${frames.length} kare`)
 }

@@ -3,3 +3,7 @@ node_modules/
 
 # Worker build output
 dist-worker/
+
+# Yerel geliştirme/kabul testi çıktıları
+.dev-data/
+public/.uploads-dev/

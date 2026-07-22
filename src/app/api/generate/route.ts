@@ -73,6 +73,11 @@ export async function POST(request: NextRequest) {
       selectedFrames?: string[]
       category?: string
       storageJobId?: string
+      // E-ticaret seti: çoklu ürün görseli etiketleri (inputUrls ile aynı sırada),
+      // yapılandırılmış model tarifi ve kare bazlı revize talimatı.
+      productLabels?: string[]
+      modelSpec?: unknown
+      revisionInstruction?: string
       sourceImageUrl?: string
       revisionPrompt?: string
       sourceGenerationId?: string
@@ -102,6 +107,9 @@ export async function POST(request: NextRequest) {
       selectedFrames,
       category,
       storageJobId,
+      productLabels,
+      modelSpec,
+      revisionInstruction,
       sourceImageUrl,
       revisionPrompt,
       sourceGenerationId,
@@ -410,12 +418,21 @@ export async function POST(request: NextRequest) {
       status: 'pending',
       negPrompt: null,
       errorMsg: null,
-      parentGenerationId: null,
+      // Kare revizesi: sürüm zinciri Geçmiş'te görünsün diye kaynak üretime bağlanır.
+      parentGenerationId: sourceGenerationId ?? null,
     }
 
     try {
-      const { parentGenerationId: _pid, ...prismaData } = generationData
-      await prisma.generation.create({ data: prismaData })
+      const { parentGenerationId: pid, ...prismaData } = generationData
+      if (pid) {
+        // Eski şemalarda kolon olmayabilir; o durumda alanı düşürüp tekrar dene (üretim akışı bloklanmasın).
+        await prisma.generation.create({ data: generationData }).catch(async (err) => {
+          if (isDatabaseUnavailable(err)) throw err
+          await prisma.generation.create({ data: prismaData })
+        })
+      } else {
+        await prisma.generation.create({ data: prismaData })
+      }
     } catch (error) {
       if (isDatabaseUnavailable(error)) {
         await createDevGeneration(generationData as any)
@@ -445,6 +462,9 @@ export async function POST(request: NextRequest) {
       selectedFrames,
       category,
       storageJobId,
+      productLabels,
+      modelSpec,
+      revisionInstruction,
     })
     pendingRefund = 0 // iş kuyrukta: iade/onay artık worker'ın sorumluluğunda
 
