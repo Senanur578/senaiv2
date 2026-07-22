@@ -64,6 +64,14 @@ const SETS: Record<string, SetDef> = {
     category: 'AYAKKABI',
     products: [{ file: path.join(DL, 'WhatsApp Image 2026-07-22 at 20.20.36.jpeg'), label: 'ON' }],
   },
+  // SET 5 — Referans hijyeni: mağaza çekimi (askıda, kahverengi askı etiketi + mağaza zemini).
+  // Beklenen: etiket, askı ve mağaza arka planı çıktıda YOK; ürün birebir aynı.
+  set5: {
+    id: 'set5-etiket-hijyen',
+    productName: 'pembe uzun kollu bağcıklı elbise',
+    category: 'GIYIM',
+    products: [{ file: path.join(DL, 'WhatsApp Image 2026-07-22 at 20.17.50 (2).jpeg'), label: 'ON' }],
+  },
   // SET 4 — İç giyim (ghost form; canlı model YOK)
   set4: {
     id: 'set4-ic-giyim',

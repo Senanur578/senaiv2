@@ -70,6 +70,20 @@ const PRODUCT_LOCK =
   + 'or inventing any detail that is not present in the references. '
   + 'When an angle is not visible in the references, derive it from the references — never invent a different product.'
 
+// Referans hijyeni — referans fotoğrafı çoğu zaman mağaza/depo çekimidir: askı etiketi, fiyat
+// etiketi, askı, klips, poşet, mağaza zemini... Bunlar ÜRÜNÜN PARÇASI DEĞİL ve çıktıda görünmemeli.
+// Ürünün kendi kalıcı etiketleri (dikili marka/yıkama etiketi, ambalaj baskısı) ise korunur.
+const REFERENCE_HYGIENE =
+  'REFERENCE HYGIENE — MANDATORY: the reference photos may be shop, warehouse or hanger shots. '
+  + 'Anything in the reference that is NOT part of the product itself must be REMOVED from the output: '
+  + 'swing tags / hang tags / price tags / brand tags hanging on a string or plastic loop, price stickers, '
+  + 'size stickers, barcode labels, security tags, pins, clips, clamps, tape, plastic wrap or garment bags, '
+  + 'hangers, hooks, stands, mannequins, shop fixtures, shelves, other products, other people, hands holding the item, '
+  + 'and the shop or warehouse background. Also remove creases, dust, lint and folds caused by storage. '
+  + 'The product must look brand-new, clean and retail-ready. '
+  + 'KEEP, however, everything that is permanently part of the product: sewn-in brand and care labels, woven labels, '
+  + 'printed or embroidered logos and text on the item, hardware, and — for packaged goods — the printed packaging label.'
+
 function productRefBlock(refs: ProductRefRole[]): string {
   if (!refs.length) return ''
   const lines = refs.map((r, i) => {
@@ -177,6 +191,7 @@ export function compileFramePrompt(input: CompileFrameInput): string {
   // [1] ürün sadakati + çoklu referans
   layers.push(productRefBlock(productRefs))
   layers.push(PRODUCT_LOCK)
+  layers.push(REFERENCE_HYGIENE)
 
   // [2] kare tipi
   layers.push(FRAME_TYPE_CLAUSE[frame.frameType])
