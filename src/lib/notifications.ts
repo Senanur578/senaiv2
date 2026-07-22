@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { prisma } from './prisma';
 import { isDatabaseUnavailable } from './database';
 
@@ -17,6 +18,9 @@ export async function createNotification(params: CreateNotificationParams): Prom
   try {
     await prisma.notification.create({
       data: {
+        // Notification.id şemada @default'suz — id verilmezse create "Argument `id` is missing"
+        // ile düşer ve bildirim sessizce hiç oluşmaz (hata burada yutuluyor).
+        id: randomUUID(),
         userId: params.userId,
         type: params.type,
         title: params.title,

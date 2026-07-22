@@ -72,7 +72,15 @@ const SETS: Record<string, SetDef> = {
     category: 'GIYIM',
     products: [{ file: path.join(DL, 'WhatsApp Image 2026-07-22 at 20.17.50 (2).jpeg'), label: 'ON' }],
   },
-  // SET 4 — İç giyim (ghost form; canlı model YOK)
+  // SET 4 (şartname) — Çanta. Elde çanta ürün fotoğrafı bulunmadığı için referans,
+  // scripts/acceptance-fixture.ts ile üretilen sentetik stüdyo çekimidir (yalnız test fixture'ı).
+  set6: {
+    id: 'set6-canta',
+    productName: 'taba rengi deri omuz çantası',
+    category: 'CANTA',
+    products: [{ file: path.join(process.cwd(), 'public', '.uploads-dev', 'fixtures', 'canta-ref.jpg'), label: 'ON' }],
+  },
+  // İç giyim (ghost form; canlı model YOK) — ek kapsam
   set4: {
     id: 'set4-ic-giyim',
     productName: 'saks mavi büstiyer bikini takımı',
