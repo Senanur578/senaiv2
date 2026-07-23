@@ -80,6 +80,20 @@ const SETS: Record<string, SetDef> = {
     category: 'CANTA',
     products: [{ file: path.join(process.cwd(), 'public', '.uploads-dev', 'fixtures', 'canta-ref.jpg'), label: 'ON' }],
   },
+  // ADVERSARIAL — kimlik referansındaki KIYAFET sızıntısı (kullanıcı bulgusu). Ürün = PEMBE elbise
+  // (yalnız ÖN; arka referansta YOK), kimlik referansı = KIRMIZI elbiseli kişi. Fixture'lar
+  // scripts/acceptance-fixture.ts ile üretilir. Beklenen: arka kare PEMBE (ürün), asla kırmızı değil.
+  setleak: {
+    id: 'setleak-kiyafet-sizinti',
+    productName: 'pembe uzun kollu bağcıklı elbise',
+    category: 'GIYIM',
+    // Ürün referansları MODEL ÜZERİNDE (ön + yan), arka YOK — gerçek SET 1 koşulu.
+    products: [
+      { file: path.join(process.cwd(), 'public', '.uploads-dev', 'fixtures', 'pembe-model-on.jpg'), label: 'ON' },
+      { file: path.join(process.cwd(), 'public', '.uploads-dev', 'fixtures', 'pembe-model-yan.jpg'), label: 'YAN' },
+    ],
+    modelRef: path.join(process.cwd(), 'public', '.uploads-dev', 'fixtures', 'model-kirmizi-ref.jpg'),
+  },
   // İç giyim (ghost form; canlı model YOK) — ek kapsam
   set4: {
     id: 'set4-ic-giyim',
@@ -89,11 +103,13 @@ const SETS: Record<string, SetDef> = {
   },
 }
 
-async function run(setKey: string, opts: { frames?: string[]; storageJobId?: string; revision?: string } = {}) {
+async function run(setKey: string, opts: { frames?: string[]; storageJobId?: string; revision?: string; tag?: string } = {}) {
   const def = SETS[setKey]
   if (!def) throw new Error(`Bilinmeyen set: ${setKey}`)
 
-  const jobId = opts.revision ? `${def.id}-rev-${opts.frames?.[0] ?? 'x'}` : def.id
+  // tag= → aynı seti bağımsız bir klasöre koşar (tekrarlanabilirlik testi; eski kanıt korunur).
+  const baseId = opts.tag ? `${def.id}-${opts.tag}` : def.id
+  const jobId = opts.revision ? `${baseId}-rev-${opts.frames?.[0] ?? 'x'}` : baseId
   const referenceImagesBase64 = await Promise.all(def.products.map((p) => toBase64(p.file)))
   const modelRefBase64 = def.modelRef ? await toBase64(def.modelRef) : undefined
 
@@ -131,4 +147,5 @@ run(setKey, {
   frames: flags.frames ? flags.frames.split(',') : undefined,
   storageJobId: flags.storageJobId,
   revision: flags.revision,
+  tag: flags.tag,
 }).catch((err) => { console.error(err); process.exit(1) })

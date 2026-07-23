@@ -147,16 +147,33 @@ const ANTI_COLLAGE =
 
 function modelBlock(input: CompileFrameInput, identityImageIndex: number): string {
   const { identitySource, modelSpecText } = input
-  const base = 'MODEL: the product references remain the primary authority for the product itself — take NO product detail from the model reference.'
+  const productRange = input.productRefs.length > 1 ? `Images 1-${input.productRefs.length}` : 'Image 1'
+
+  // Kimlik referansındaki KIYAFET sızıntısı gerçek bir hata modu: referans kişi başka bir ürün
+  // (ör. kırmızı elbise) giyiyorsa model onu çıktıya taşıyabiliyor — özellikle ürünün o açısı
+  // (arka/yan) referanslarda görünmüyorsa. Kimlik bloğu bu yüzden YALNIZCA kişiyi tanımlar.
+  const garmentExclusion =
+    `GARMENT EXCLUSION — CRITICAL, THIS OVERRIDES THE IDENTITY REFERENCE: whatever clothing, product, colour, `
+    + `pattern, print or accessory the person wears or holds in Image ${identityImageIndex} is IRRELEVANT and MUST NOT appear in the output. `
+    + `The person in the output wears/carries ONLY THE PRODUCT shown in the product references (${productRange}) — that product's `
+    + 'exact colour, pattern, cut, length and details. If the identity reference shows a different garment or a different colour, '
+    + 'IGNORE it completely: reproducing it, or blending its colour into the product, is a CRITICAL FAILURE. '
+    + 'Take NO product detail, NO colour and NO styling from the identity reference. '
+    + `This applies with full force even for angles (back, side) that are not visible in ${productRange}: derive those angles from the `
+    + 'product references, never from the clothing in the identity reference.'
+
   if (identitySource === 'USER_REF') {
-    return `MODEL IDENTITY — MANDATORY: Image ${identityImageIndex} is the MODEL reference. The person in the output MUST be this same person: `
-      + 'same face, same hair colour and style, same skin tone and same body. Use it ONLY for the model\'s appearance. '
-      + `The pose and framing follow this frame's composition, not the reference. ${base}`
+    return `MODEL IDENTITY — MANDATORY, APPEARANCE ONLY: Image ${identityImageIndex} is the MODEL reference and defines the PERSON only: `
+      + 'same face, same hair colour and style, same skin tone, same body. It defines NOTHING else. '
+      + `The pose and framing follow this frame's composition, not the reference. ${garmentExclusion}`
   }
   if (identitySource === 'SET_CHAIN' || identitySource === 'PREVIOUS_FRAME') {
-    return `MODEL IDENTITY — MANDATORY: Image ${identityImageIndex} shows the SAME model already used in this set. `
+    return `MODEL IDENTITY — MANDATORY, APPEARANCE ONLY: Image ${identityImageIndex} shows the SAME model already used in this set. `
       + 'The person in the output MUST be that exact same model: same face, same hair, same skin tone, same body. '
-      + `Only the pose, angle and framing change, following this frame's composition. ${base}`
+      + `Only the pose, angle and framing change, following this frame's composition. `
+      + `The product references (${productRange}) remain the primary authority for the product itself: if the product in `
+      + `Image ${identityImageIndex} differs in any detail from the product references, follow the PRODUCT REFERENCES. `
+      + 'Take NO product detail and NO colour from the identity reference.'
   }
   if (modelSpecText) {
     return `MODEL DESCRIPTION — MANDATORY: ${modelSpecText}. Photorealistic, natural skin texture, professional catalogue model. `
