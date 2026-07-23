@@ -1,6 +1,7 @@
 import { prisma } from './prisma'
 import { isDatabaseUnavailable } from './database'
 import { ensureDevUser, updateDevUser } from './devStore'
+import { isLocalMode, localLog } from './localMode'
 
 // Re-export so callers can import from here
 export class InsufficientCreditsError extends Error {
@@ -64,6 +65,11 @@ export async function getTransactionHistory(userId: string, page = 1, limit = 20
 }
 
 export async function reserveCredits(userId: string, amount: number): Promise<boolean> {
+  // LOCAL_MODE: kredi bypass — düşüm loglanır ama engellemez.
+  if (isLocalMode()) {
+    localLog(`kredi rezervasyonu (bypass): userId=${userId} amount=${amount}`)
+    return true
+  }
   try {
     await prisma.$transaction(async (tx) => {
       const user = await tx.user.findUnique({ where: { id: userId } })
@@ -101,6 +107,10 @@ export async function confirmUsage(
   amount: number,
   generationId: string
 ): Promise<void> {
+  if (isLocalMode()) {
+    localLog(`kredi kullanımı (bypass): userId=${userId} amount=${amount} gen=${generationId}`)
+    return
+  }
   try {
     await prisma.$transaction([
       prisma.user.update({
@@ -128,6 +138,10 @@ export async function refundCredits(
   amount: number,
   ref: string
 ): Promise<void> {
+  if (isLocalMode()) {
+    localLog(`kredi iadesi (bypass): userId=${userId} amount=${amount} ref=${ref}`)
+    return
+  }
   try {
     await prisma.$transaction([
       prisma.user.update({

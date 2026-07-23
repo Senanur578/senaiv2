@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { ArrowLeft, FileText } from 'lucide-react'
 import { LogoMark } from '@/components/layout/DashboardLayout'
-import { PaymentBar } from '@/components/legal/PaymentBar'
+import { SiteFooter } from '@/components/site/SiteFooter'
 
 export interface LegalSection {
   id: string
@@ -81,19 +81,9 @@ export function LegalPage({
           </div>
         </div>
 
-        <div className="mt-14 pt-8 border-t border-line flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-muted">
-          <Link href="/hakkimizda" className="hover:text-ink transition">Hakkımızda</Link>
-          <Link href="/legal/kvkk" className="hover:text-ink transition">KVKK Aydınlatma Metni</Link>
-          <Link href="/legal/gizlilik" className="hover:text-ink transition">Gizlilik Politikası</Link>
-          <Link href="/legal/kullanim-kosullari" className="hover:text-ink transition">Kullanım Koşulları</Link>
-          <Link href="/legal/mesafeli-satis" className="hover:text-ink transition">Mesafeli Satış Sözleşmesi</Link>
-          <Link href="/legal/teslimat-iade" className="hover:text-ink transition">Teslimat ve İade</Link>
-        </div>
-
-        <div className="mt-8">
-          <PaymentBar className="items-start" />
-        </div>
       </div>
+
+      <SiteFooter />
     </div>
   )
 }

@@ -34,6 +34,14 @@ function client(): any {
 }
 
 async function add(name: string, data: any): Promise<void> {
+  // LOCAL_MODE: Cloud Tasks yerine in-process üretim. Görseller inline (base64)
+  // kalır — GCS offload/hydrate atlanır. İdempotent claim runner içinde korunur.
+  if (process.env.LOCAL_MODE === 'true') {
+    const { runLocalTask } = await import('@/worker/runner')
+    runLocalTask(name, data)
+    return
+  }
+
   if (!WORKER_URL) throw new Error('WORKER_URL tanımlı değil (Cloud Tasks üretici)')
   const c = client()
   const parent = c.queuePath(PROJECT, LOCATION, QUEUE)

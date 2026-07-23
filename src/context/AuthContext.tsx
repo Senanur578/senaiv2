@@ -30,6 +30,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter()
 
   useEffect(() => {
+    // LOCAL_MODE: iki Mac'te ortak lokal üretim — tek yerel kullanıcı otomatik giriş.
+    if (process.env.NEXT_PUBLIC_LOCAL_MODE === 'true') {
+      const localUser: AuthUser = {
+        id: 'local-user',
+        name: 'Yerel Kullanıcı',
+        email: 'local@posemod.local',
+        credits: 999999,
+      }
+      const localToken = 'local-mode'
+      localStorage.setItem('ps_token', localToken)
+      localStorage.setItem('ps_user', JSON.stringify(localUser))
+      setToken(localToken)
+      setUser(localUser)
+      setLoading(false)
+      return
+    }
+
     const storedToken = localStorage.getItem('ps_token')
     const storedUser = localStorage.getItem('ps_user')
     if (storedToken && storedUser) {

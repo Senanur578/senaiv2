@@ -1,9 +1,0 @@
-{
-  "version": 1,
-  "functions": {
-    "/api/payment/callback": {},
-    "/api/payment/checkout": {},
-    "/api/payment/history": {},
-    "/api/user/billing": {}
-  }
-}

@@ -11,7 +11,8 @@ let _instance: StorageAdapter | null = null;
 export function getStorage(): StorageAdapter {
   if (_instance)
     return _instance;
-  if (process.env.NODE_ENV === 'production') {
+  // LOCAL_MODE: iki Mac ortak GCS bucket'ını kullanır (lokal disk driver YAZMAZ).
+  if (process.env.NODE_ENV === 'production' || process.env.LOCAL_MODE === 'true') {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { GCSStorageAdapter } = require('./gcs');
     _instance = new GCSStorageAdapter();

@@ -7,3 +7,12 @@ dist-worker/
 # Yerel geliştirme/kabul testi çıktıları
 .dev-data/
 public/.uploads-dev/
+
+# Ortam değişkenleri (secret) — git'e GİRMEZ. Şablon: .env.example
+.env
+.env.local
+.env*.local
+
+# Next.js build çıktısı — derlenmiş, git'e girmez
+.next/
+tsconfig.tsbuildinfo

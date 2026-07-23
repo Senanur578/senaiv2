@@ -4,6 +4,7 @@ import { prisma } from './prisma'
 import type { User } from '@prisma/client'
 import { isDatabaseUnavailable } from './database'
 import { ensureDevUser } from './devStore'
+import { isLocalMode, ensureLocalUser } from './localMode'
 
 const JWT_SECRET = process.env.JWT_SECRET!
 
@@ -29,6 +30,11 @@ export function verifyToken(token: string): { userId: string } | null {
 }
 
 export async function getServerSession(request: Request): Promise<User | null> {
+  // LOCAL_MODE: kimlik doğrulama bypass — ortak Neon'daki tek yerel kullanıcı.
+  if (isLocalMode()) {
+    return ensureLocalUser()
+  }
+
   const authHeader = request.headers.get('Authorization')
   if (!authHeader?.startsWith('Bearer ')) return null
 

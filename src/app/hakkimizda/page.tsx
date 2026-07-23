@@ -1,9 +1,8 @@
-import Link from 'next/link'
-import { ArrowLeft, Sparkles, Zap, Camera, Wallet, Layers, Mail, Building2 } from 'lucide-react'
-import { LogoMark } from '@/components/layout/DashboardLayout'
+import { Sparkles, Zap, Camera, Wallet, Layers, Mail, Building2 } from 'lucide-react'
+import { SiteHeader } from '@/components/site/SiteHeader'
+import { SiteFooter } from '@/components/site/SiteFooter'
 import { Card, CardBody } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
-import { PaymentBar } from '@/components/legal/PaymentBar'
 
 export const metadata = {
   title: 'Hakkımızda — Posemod',
@@ -42,18 +41,7 @@ const companyInfo = [
 export default function Page() {
   return (
     <div className="min-h-screen bg-canvas text-ink">
-      {/* Üst bar */}
-      <header className="sticky top-0 z-40 bg-canvas/80 backdrop-blur-xl border-b border-line">
-        <div className="max-w-5xl mx-auto px-5 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5">
-            <LogoMark />
-            <span className="font-bold text-lg tracking-tight">Posemod</span>
-          </Link>
-          <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink transition">
-            <ArrowLeft size={15} /> Ana sayfa
-          </Link>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main className="max-w-5xl mx-auto px-5 py-12 sm:py-16">
         {/* Hero */}
@@ -190,25 +178,7 @@ export default function Page() {
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-line bg-surface/40">
-        <div className="max-w-5xl mx-auto px-5 py-12">
-          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-muted">
-            <Link href="/legal/kvkk" className="hover:text-ink transition">KVKK Aydınlatma Metni</Link>
-            <Link href="/legal/gizlilik" className="hover:text-ink transition">Gizlilik Politikası</Link>
-            <Link href="/legal/kullanim-kosullari" className="hover:text-ink transition">Kullanım Koşulları</Link>
-            <Link href="/legal/mesafeli-satis" className="hover:text-ink transition">Mesafeli Satış Sözleşmesi</Link>
-            <Link href="/legal/teslimat-iade" className="hover:text-ink transition">Teslimat ve İade</Link>
-            <Link href="/hakkimizda" className="hover:text-ink transition">Hakkımızda</Link>
-          </div>
-
-          <div className="mt-8">
-            <PaymentBar className="sm:items-start" />
-          </div>
-
-          <p className="mt-8 text-xs text-ink-faint">© 2026 Posemod</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

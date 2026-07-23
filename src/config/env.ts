@@ -19,6 +19,9 @@ export interface Env {
   LOG_LEVEL: string;
   SKIP_CREDIT_CHECK: boolean;
   NANOBANAN_API_KEY?: string;
+  // LOCAL_MODE: iki MacBook'ta ortak veri/depolama ile lokal üretim modu.
+  // Açıkken auth bypass + kredi bypass + in-process worker (Cloud Tasks yerine).
+  LOCAL_MODE: boolean;
 }
 
 function validateEnv(): Env {
@@ -81,6 +84,7 @@ function validateEnv(): Env {
     LOG_LEVEL: logLevelRaw,
     SKIP_CREDIT_CHECK: process.env.SKIP_CREDIT_CHECK === 'true',
     NANOBANAN_API_KEY: optional('NANOBANAN_API_KEY'),
+    LOCAL_MODE: process.env.LOCAL_MODE === 'true',
   };
 }
 

@@ -1,15 +1,8 @@
 import 'dotenv/config'
 import http from 'http'
-import { processQuickSet } from './processors/quickSet'
-import { processQuickSetRevision } from './processors/quickSetRevision'
-import { processMannequinSet } from './processors/mannequinSet'
-import { processMannequin } from './processors/mannequin'
-import { processTrendyolSet } from './processors/trendyolSet'
-import { prisma } from '@/lib/prisma'
 import { refundCredits } from '@/lib/credits'
-import { isDatabaseUnavailable } from '@/lib/database'
-import { updateDevGeneration } from '@/lib/devStore'
 import { hydrateTaskImages } from '@/lib/taskImages'
+import { claimJob, markFailed, processTask } from './runner'
 import fs from 'fs'
 
 // Cloud Tasks push consumer: Cloud Tasks bu servise `POST /tasks/process` ile
@@ -24,63 +17,9 @@ function log(msg: string) {
   try { fs.appendFileSync(LOG_FILE, line) } catch {}
 }
 
-// Cloud Tasks teslimi "en az bir kez"dir: aynı görev (retry / ağ kopması) iki kez
-// gelebilir. İşi yalnızca 'pending' → 'processing' geçişini kazanan teslim üstlenir;
-// ikinci teslim hiçbir şey üretmeden 200 döner. Çift üretim = çift Vertex maliyeti.
-// Çökme sonrası 'processing'te asılı kalan işler STALE_MS sonra yeniden alınabilir
-// (normal iş dispatch deadline'ından — 15 dk — çok önce biter).
-const STALE_MS = 30 * 60 * 1000
-
-async function claimJob(jobId: string): Promise<boolean> {
-  try {
-    const claimed = await prisma.generation.updateMany({
-      where: { jobId, status: 'pending' },
-      data: { status: 'processing' },
-    })
-    if (claimed.count > 0) return true
-
-    const stale = await prisma.generation.updateMany({
-      where: { jobId, status: 'processing', createdAt: { lt: new Date(Date.now() - STALE_MS) } },
-      data: { status: 'processing' },
-    })
-    return stale.count > 0
-  } catch (error) {
-    if (isDatabaseUnavailable(error)) return true // dev-store yolu: eski davranış
-    throw error
-  }
-}
-
-async function markFailed(jobId: string, errorMsg: string) {
-  try {
-    await prisma.generation.update({
-      where: { jobId },
-      data: { status: 'failed', errorMsg },
-    })
-  } catch (error) {
-    if (isDatabaseUnavailable(error)) {
-      await updateDevGeneration(jobId, (generation) => ({
-        ...generation,
-        status: 'failed',
-        errorMsg,
-      })).catch(() => {})
-      return
-    }
-    throw error
-  }
-}
-
-// İş adına göre ilgili processor'a yönlendir. Processor'lar bullmq Job benzeri
-// { name, data } bekliyor (job.data, job.name kullanıyorlar).
-async function processTask(name: string, data: any) {
-  const job = { name, data, id: data?.jobId }
-  if (name === 'quick_set') return processQuickSet(job)
-  if (name === 'quick_set_revision') return processQuickSetRevision(job)
-  if (name === 'mannequin_set') return processMannequinSet(job)
-  if (name === 'mannequin') return processMannequin(job)
-  if (name === 'trendyol_set') return processTrendyolSet(job)
-  if (name === 'ecommerce') return processQuickSet(job)
-  throw new Error(`Bilinmeyen iş tipi: ${name}`)
-}
+// Not: iş sahiplenme (claimJob), hata işaretleme (markFailed) ve processor
+// yönlendirme (processTask) artık ./runner içinde — LOCAL_MODE in-process üretim
+// ile paylaşılıyor.
 
 function readBody(req: any): Promise<string> {
   return new Promise((resolve, reject) => {

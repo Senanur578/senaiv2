@@ -173,6 +173,26 @@ model ContactMessage {
   @@index([status, createdAt])
 }
 
+// Kamu tanıtım sitesi (/iletisim) talep formu kayıtları. LOCAL_MODE'da /talepler
+// sayfasında listelenir. Dosya yükleme yok; fotoğraf/teslim WhatsApp'tan yürür.
+model ContactRequest {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  email     String?
+  company   String?
+  category  String?
+  message   String
+  isRead    Boolean  @default(false)
+  ipAddress String?
+  userAgent String?
+  source    String   @default("web")
+  createdAt DateTime @default(now())
+
+  @@index([isRead, createdAt])
+  @@index([createdAt])
+}
+
 model Download {
   id           String     @id
   userId       String

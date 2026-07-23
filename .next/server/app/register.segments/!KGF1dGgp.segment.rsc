@@ -1,7 +1,0 @@
-1:"$Sreact.fragment"
-2:I[39756,["/_next/static/chunks/11.c7~5njecsm.js","/_next/static/chunks/0d3shmwh5_nmn.js"],"default"]
-3:I[37457,["/_next/static/chunks/11.c7~5njecsm.js","/_next/static/chunks/0d3shmwh5_nmn.js"],"default"]
-4:I[92169,["/_next/static/chunks/11.c7~5njecsm.js","/_next/static/chunks/0d3shmwh5_nmn.js","/_next/static/chunks/00p8oi53g2g8m.js"],"LogoMark"]
-5:I[22016,["/_next/static/chunks/11.c7~5njecsm.js","/_next/static/chunks/0d3shmwh5_nmn.js","/_next/static/chunks/00p8oi53g2g8m.js"],""]
-6:[]
-0:{"rsc":["$","$1","c",{"children":[null,["$","$L2",null,{"parallelRouterKey":"children","template":["$","$L3",null,{}],"notFound":[["$","div",null,{"className":"min-h-screen bg-canvas text-ink flex items-center justify-center px-5","children":["$","div",null,{"className":"text-center max-w-md","children":[["$","div",null,{"className":"flex justify-center mb-6","children":["$","$L4",null,{"size":48}]}],["$","p",null,{"className":"text-6xl font-bold text-gradient tracking-tight","children":"404"}],["$","h1",null,{"className":"mt-4 text-xl font-semibold","children":"Sayfa bulunamadı"}],["$","p",null,{"className":"mt-2 text-ink-muted text-sm","children":"Aradığınız sayfa taşınmış veya hiç var olmamış olabilir."}],["$","$L5",null,{"href":"/","className":"inline-flex items-center justify-center mt-7 h-11 px-6 rounded-xl bg-brand hover:bg-brand-lo text-white font-semibold text-sm transition","children":"Ana sayfaya dön"}]]}]}],[]]}]]}],"isPartial":false,"staleTime":300,"varyParams":"$W6","buildId":"b0et41UCBo3JIEKrxn2R6"}

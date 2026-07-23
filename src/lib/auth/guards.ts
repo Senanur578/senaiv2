@@ -1,6 +1,7 @@
 import { getServerSession } from '../../lib/auth';
 import { getBalance } from '../../lib/credits';
 import { UnauthorizedError, ForbiddenError, InsufficientCreditsError } from '../../lib/errors';
+import { isLocalMode } from '../../lib/localMode';
 
 /**
  * Extracts and verifies the auth token from Authorization header.
@@ -32,6 +33,7 @@ export async function requireAdmin(request: Request) {
  * Throws InsufficientCreditsError if not.
  */
 export async function requireCredits(userId: string, amount: number): Promise<void> {
+  if (isLocalMode()) return; // LOCAL_MODE: kredi bypass
   const balance = await getBalance(userId);
   if (balance < amount) {
     throw new InsufficientCreditsError();

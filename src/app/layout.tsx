@@ -4,19 +4,20 @@ import './globals.css'
 import { AuthProvider } from '@/context/AuthContext'
 import { LanguageProvider } from '@/context/LanguageContext'
 import { ToastProvider } from '@/components/ui/Toast'
+import { WhatsAppFab } from '@/components/site/WhatsAppFab'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist-sans' })
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
 
 export const metadata: Metadata = {
-  title: 'Posemod — Ürün Fotoğrafçılığı',
+  title: 'Posemod — Ürün Çekim Hizmeti',
   description:
-    'E-ticaret satıcıları için profesyonel ürün görseli stüdyosu. Tek fotoğraftan manken, model ve satışa hazır 6 kareli ürün seti üretin.',
+    'E-ticaret ve pazaryeri satıcıları için ürün çekim hizmeti. Ürün fotoğraflarınızı stüdyo kalitesinde görsellere dönüştürüyoruz; üyelik ya da yazılım yok.',
   metadataBase: new URL('https://posemod.com'),
   openGraph: {
-    title: 'Posemod — Ürün Fotoğrafçılığı',
+    title: 'Posemod — Ürün Çekim Hizmeti',
     description:
-      'Tek ürün fotoğrafından profesyonel çekimler. Manken, model ve satışa hazır set — dakikalar içinde. Tüm pazaryerlerine uygun.',
+      'Ürünleriniz için stüdyo kalitesinde çekim — fotoğrafçı maliyeti olmadan. Talebinizi bırakın ya da WhatsApp\'tan yazın.',
     type: 'website',
     locale: 'tr_TR',
     siteName: 'Posemod',
@@ -30,7 +31,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-full bg-canvas text-ink antialiased">
         <AuthProvider>
           <LanguageProvider>
-            <ToastProvider>{children}</ToastProvider>
+            <ToastProvider>
+              {children}
+              <WhatsAppFab />
+            </ToastProvider>
           </LanguageProvider>
         </AuthProvider>
       </body>
